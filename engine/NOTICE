@@ -1,0 +1,28 @@
+U1 Plate Slicer
+Copyright © 2026 U1 Plate Slicer contributors
+Distributed under the GNU Affero General Public License, version 3.
+No warranty is provided to the extent permitted by law.
+
+The independent browser app, file exchange implementation, source packaging
+and rebuild scripts are distributed under AGPL-3.0-only. You may copy,
+modify and redistribute them under the terms in AGPL-3.0.txt. Individual
+dependencies retain their own attribution and licensing terms.
+
+Derived from Snapmaker Orca 2.4.2 and the OrcaXR WebAssembly port.
+Snapmaker, OrcaSlicer, Bambu Studio, PrusaSlicer, Slic3r and OrcaXR
+contributors retain their respective copyrights.
+https://github.com/Snapmaker/OrcaSlicer
+https://github.com/ignacio82/OrcaXR
+https://github.com/Snapmaker/snapmaker-profiles
+
+WarmLava contributors modified the upstream code in December 2026 for
+headless WebAssembly slicing, thread compatibility, initialization, geometry
+handling, browser bindings and Snapmaker U1 support. The independent app
+and source build were prepared on 16 December 2026. No upstream endorsement
+is implied.
+
+Use Source code in the app to download the matching source ZIP. The app verifies
+and joins the numbered parts at no additional charge. It contains the editable standalone
+app, native upstream code, local changes, U1 reference project, dependency
+sources and build instructions. Open BUILD-STANDALONE.md after extraction.
+See engine-notices.txt for component notices, revisions and archive hashes.

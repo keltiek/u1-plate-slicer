@@ -1,0 +1,12 @@
+{
+  "version": "2.4.2",
+  "snapmaker": "e8f1aa06d6881c87083fcb79c674479dae22b6a7",
+  "orcaxr": "f3d828f5413c8fcd1becb8991ebdba57dd376db5",
+  "emsdk": "5ae2b4675db7bf3f066f9b2c74f6e45837e2c0dd",
+  "emscripten": "6.0.2",
+  "profile": "fef56cfe8f7e49e6f65acbcf668f5cf15988be81f5239ad844fb29e2f9800742",
+  "artifacts": {
+    "slic3r.wasm": "c258926e51da2490d3648b013d17188e0b4689f67d5f191c03dece3cd9460933",
+    "slic3r.mjs": "2d13bf834460116453920ca6284a2e54d9828d6994d52d88231e45f9c5175c04"
+  }
+}

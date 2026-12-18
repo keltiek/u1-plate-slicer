@@ -1,0 +1,57 @@
+diff --git a/wasm/build_wasm_module_snapmaker.sh b/wasm/build_wasm_module_snapmaker.sh
+index df182eb..91ab3f7 100755
+--- a/wasm/build_wasm_module_snapmaker.sh
++++ b/wasm/build_wasm_module_snapmaker.sh
+@@ -16,7 +16,7 @@ DEST="$ORCA/deps/build-wasm/destdir/usr/local"
+ OUT="$HERE/dist"
+ mkdir -p "$OUT"
+ 
+-source ~/emsdk/emsdk_env.sh >/dev/null 2>&1
++source "$EMSDK/emsdk_env.sh" >/dev/null 2>&1
+ 
+ ARCHIVES=(
+     # libslic3r's own archives (deeper call graph first)
+@@ -71,7 +71,7 @@ done
+ # -sDYNAMIC_EXECUTION=0 is load-bearing: embind otherwise builds its invokers
+ # with `new Function`, which the app's CSP (script-src 'self' 'wasm-unsafe-eval')
+ # refuses, so every embind call fails in a production build.
+-em++ -O2 -pthread -fwasm-exceptions --profiling-funcs -sASSERTIONS=1 \
++em++ -O2 -pthread -fwasm-exceptions -sASSERTIONS=0 \
+     -isystem "$HERE/shim-include" \
+     -I "$ORCA/src" \
+     -I "$ORCA/src/libslic3r" \
+@@ -94,7 +94,7 @@ em++ -O2 -pthread -fwasm-exceptions --profiling-funcs -sASSERTIONS=1 \
+     -sSTACK_SIZE=5242880 \
+     -sDEFAULT_PTHREAD_STACK_SIZE=5242880 \
+     -sMAXIMUM_MEMORY=4294967296 \
+-    -sPTHREAD_POOL_SIZE=10 \
++    -sPTHREAD_POOL_SIZE=0 \
+     -sFORCE_FILESYSTEM=1 \
+     -sEXPORTED_RUNTIME_METHODS=FS \
+     -sDYNAMIC_EXECUTION=0 \
+diff --git a/wasm/slic3r_wasm.cpp b/wasm/slic3r_wasm.cpp
+index 9cd7927..35c79c0 100644
+--- a/wasm/slic3r_wasm.cpp
++++ b/wasm/slic3r_wasm.cpp
+@@ -9,6 +9,12 @@
+ #include <emscripten/bind.h>
+ #include <emscripten/heap.h>
+ #include <sys/stat.h>
++#include <unistd.h>
++
++// Expat uses a small random salt. Emscripten exposes browser entropy via WASI.
++extern "C" ssize_t getrandom(void *data, size_t count, unsigned) {
++    return getentropy(data, count) == 0 ? static_cast<ssize_t>(count) : -1;
++}
+ 
+ #include <pthread.h>
+ 
+@@ -440,7 +446,7 @@ std::string heap_report()
+ 
+ std::string version_string()
+ {
+-    return std::string("libslic3r/OrcaSlicer WASM feasibility build");
++    return std::string(SLIC3R_APP_NAME " " Snapmaker_VERSION);
+ }
+ 
+ std::string repair_stl_inner(const std::string &stl_bytes)

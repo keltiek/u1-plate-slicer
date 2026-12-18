@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>U1 Plate Slicer</title>
+  <rect x="2" y="2" width="124" height="124" rx="32" fill="#122d46"/>
+  <path fill="#48adff" d="M18 82 64 59l46 23v6l-46 23-46-23z"/>
+  <path fill="#122d46" d="m18 73 46-23 46 23v6l-46 23-46-23z"/>
+  <path fill="#26d4b8" d="m18 61 46-23 46 23v6l-46 23-46-23z"/>
+  <path fill="#122d46" d="m18 52 46-23 46 23v6L64 81 18 58z"/>
+  <path fill="#b3fae5" d="m18 40 46-23 46 23v6L64 69 18 46z"/>
+  <path fill="#f3fffb" d="m18 40 46-23 46 23-46 23z"/>
+</svg>

@@ -1,0 +1,187 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+:root {
+  color-scheme: light;
+  font: 16px/1.53 ui-sans-serif, system-ui, sans-serif;
+  background: #f3f6f9;
+  color: #102a43;
+  --muted: #50667a;
+  --teal: #076f63;
+  --rule: #d3dee6;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: auto; width: min(1120px, 91%); }
+header, footer, nav, .brand, .badge, .caption, .notes, .row, .actions, button, a {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+}
+header, footer, .caption, .notes, .row { justify-content: space-between; }
+header { padding: clamp(18px, 5vh, 68px) 0; }
+.brand { font-weight: 720; font-size: 1.28rem; letter-spacing: -.045em; }
+a, button, summary {
+  font: inherit;
+  font-weight: 620;
+  cursor: pointer;
+  text-decoration: none;
+  color: inherit;
+}
+button svg, a svg, .badge svg {
+  width: 1.18em;
+  height: 1.18em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+a:hover, summary:hover { color: var(--teal); text-decoration: underline; text-underline-offset: 4px; }
+:focus-visible { outline: 3px solid #0677da; outline-offset: 4px; }
+h1:focus { outline: none; }
+#source { font-size: .92rem; color: var(--muted); }
+#drop {
+  display: grid;
+  grid-template-columns: minmax(0, 1.26fr) minmax(0, 1fr);
+  border-radius: 26px;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  background: white;
+  box-shadow: 0 16px 54px -26px #142b4538;
+}
+#drop.over { outline: 4px dashed #008674; outline-offset: 3px; }
+#drop.over .panel { background: #e8faf6; }
+.art {
+  position: relative;
+  order: 2;
+  min-height: 490px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 18px 22px 4rem;
+  background:
+    radial-gradient(#8bcdb425 1px, transparent 1px) 50% 50% / 24px 24px,
+    radial-gradient(ellipse at 50% 42%, #194d68, #0b2743 80%);
+}
+.art svg { width: min(100%, 430px); }
+.caption {
+  position: absolute;
+  bottom: 1.5rem;
+  width: 84%;
+  color: #cdf6f4;
+  font: 600 .78rem/1.4 ui-monospace, monospace;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+.panel { padding: clamp(36px, 4vw, 66px); align-self: center; }
+.badge {
+  display: inline-flex;
+  border-radius: 2rem;
+  padding: 5px 11px;
+  font-size: .8rem;
+  font-weight: 650;
+  background: #e0f9f1;
+  color: #046658;
+}
+h1 {
+  margin: 1.2rem 0 .85rem;
+  font-size: clamp(2rem, 3.65vw, 3rem);
+  line-height: 1.11;
+  letter-spacing: -.054em;
+  font-weight: 710;
+}
+p { color: var(--muted); }
+#subtitle { font-size: 1.05rem; margin: 0 0 1.75rem; max-width: 42ch; }
+.actions { flex-wrap: wrap; gap: .75rem; }
+button, .primary {
+  border-radius: 11px;
+  border: 1px solid #c2d0db;
+  padding: .8rem 1.18rem;
+  font-size: .96rem;
+  font-weight: 650;
+  justify-content: center;
+  background: white;
+}
+button:hover { background: #f2f6fa; }
+button:disabled { opacity: .7; cursor: wait; }
+.primary { background: #123652; border-color: #123652; color: white; }
+.primary:hover { background: #174e71; color: white; text-decoration: none; }
+#download { background: var(--teal); border-color: var(--teal); }
+#download:hover { background: #055f52; }
+#limits { margin: .95rem 0 0; font-size: .83rem; }
+#selection {
+  border: 1px solid var(--rule);
+  background: #f8fafc;
+  border-radius: 11px;
+  padding: .85rem 1.1rem;
+  margin-bottom: 1.35rem;
+  overflow-wrap: anywhere;
+}
+#selection span { display: block; font-size: .86rem; color: var(--muted); }
+#working, #result { margin-bottom: 1.6rem; }
+#working { font-size: .94rem; font-weight: 600; }
+#elapsed { color: var(--muted); font-variant-numeric: tabular-nums; }
+progress { accent-color: var(--teal); width: 100%; margin-top: .5rem; }
+dl { display: flex; flex-wrap: wrap; gap: 1rem 2rem; margin: 0 0 .55rem; }
+dt, #bed { color: var(--muted); font-size: .85rem; }
+dd { font-size: 1.14rem; font-weight: 650; margin: 0; }
+#warnings, #error {
+  font-size: .93rem;
+  padding: .85rem 1rem;
+  color: #6a3e05;
+  background: #fff3da;
+  border-radius: 10px;
+  margin-bottom: 1.2rem;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+#error { color: #932c1b; background: #fff0ef; }
+.notes { font-size: .95rem; padding: 1.55rem .1rem; align-items: start; gap: 1.2rem; }
+details { max-width: 70ch; }
+details p { margin: .8rem 0 0; }
+#profile { color: var(--teal); flex-shrink: 0; }
+footer {
+  padding: 1.5rem 0;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: .83rem;
+  gap: 1.2rem;
+}
+footer p { margin: 0; }
+nav { flex-wrap: wrap; gap: 1.3rem; }
+@media (max-width: 920px) {
+  #drop { grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr); }
+  .art { min-height: 420px; }
+  .caption { font-size: .71rem; }
+  .panel { padding: 32px; }
+  .actions { gap: .6rem; }
+}
+@media (max-width: 770px) {
+  body { max-width: 565px; }
+  header { padding: 1.3rem 0; }
+  .brand { font-size: 1.06rem; gap: .48rem; }
+  .brand img { width: 32px; height: 32px; }
+  #source { font-size: .81rem; }
+  #drop { display: flex; flex-direction: column; border-radius: 18px; }
+  .art { order: 0; min-height: 0; padding: 0; height: 145px; }
+  .art svg { height: 95%; }
+  .caption { display: none; }
+  .panel { width: 100%; padding: 1.6rem; }
+  #subtitle { font-size: .98rem; margin-bottom: 1.2rem; }
+  h1 { font-size: clamp(1.63rem, 7vw, 2rem); margin: .88rem 0; }
+  button, .primary { flex-grow: 1; padding-inline: .84rem; }
+  .notes, footer { flex-direction: column; align-items: start; gap: .9rem; }
+  .notes { padding: 1.25rem 0; font-size: .89rem; }
+  nav { gap: .85rem; }
+  dl { gap: .8rem 1.15rem; }
+  dd { font-size: 1rem; }
+}
+@media (max-width: 375px) {
+  #source svg { display: none; }
+  .panel { padding: 1.25rem; }
+  .actions { flex-direction: column; align-items: stretch; }
+}
+#parts { color: var(--muted); font-size: .86rem; padding: 0 0 2rem; }
+#parts a {display: inline; color: var(--teal); margin-right: 1.15rem; }
+#parts code { overflow-wrap: anywhere; }
+#source-error { color: #932c1b; }

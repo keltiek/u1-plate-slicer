@@ -1,0 +1,8 @@
+/engine/artifacts/
+/native/*
+!/native/SHA256SUMS
+/output/
+/dist/
+/work/
+__pycache__/
+*.pyc

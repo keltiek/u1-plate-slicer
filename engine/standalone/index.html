@@ -1,0 +1,131 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>U1 Plate Slicer · Snapmaker U1</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="index.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><img src="icon.svg" width="40" height="40" alt="">U1 Plate Slicer</div>
+    <a id="source" href="#parts">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>
+      <span>Source code</span>
+    </a>
+  </header>
+  <main>
+    <section id="drop" aria-labelledby="heading">
+      <div class="art" aria-hidden="true">
+        <svg viewBox="0 0 440 385" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="top" x1="0" x2="0.8" y1="0" y2="1">
+              <stop stop-color="#f6fffe"/><stop offset="1" stop-color="#8af5df"/>
+            </linearGradient>
+            <linearGradient id="glow" x1="0" x2="0" y1="0" y2="1">
+              <stop stop-color="#50f8d3"/><stop offset="1" stop-color="#32a9f6"/>
+            </linearGradient>
+            <linearGradient id="board" x1="0" x2="1" y1="1" y2="0">
+              <stop stop-color="#23547c"/><stop offset="1" stop-color="#173d61"/>
+            </linearGradient>
+            <pattern id="grid" width="44" height="22" patternUnits="userSpaceOnUse">
+              <path d="M0 0 44 22 M0 22 44 0" stroke="#66bcdb" stroke-width=".75" opacity=".5"/>
+            </pattern>
+            <g id="sheet" stroke-linejoin="round">
+              <path d="M110 100v11l110 55 110-55v-11" fill="currentColor"/>
+              <path d="M220 155v11l110-55v-11" fill="#052659" opacity=".28"/>
+              <path d="M110 100 220 45l110 55-110 55z" fill="currentColor" stroke="#defbff" stroke-width="1"/>
+              <path d="M110 100 220 45l110 55-110 55z" fill="white" opacity=".25"/>
+            </g>
+          </defs>
+          <path d="m26 256 194 97 194-97v12l-194 97-194-97z" fill="#0c253f" stroke="#488bad"/>
+          <path d="m26 256 194-97 194 97-194 97z" fill="url(#board)"/>
+          <path d="m26 256 194-97 194 97-194 97z" fill="url(#grid)" stroke="#74b7d5"/>
+          <path d="m46 256 174-87 174 87-174 87z" stroke="#abdbf0"/>
+          <path d="m110 256 110-55 110 55-110 55z" fill="#07254a" opacity=".54"/>
+          <path d="M110 67v189 M330 67v189 M220 12v299" stroke="#9cdaf3" stroke-dasharray="2 6" opacity=".7"/>
+          <path d="m110 100 110 55 110-55v146l-110 55-110-55z" fill="url(#glow)" opacity=".10"/>
+          <g class="stack">
+            <use href="#sheet" transform="translate(0 136)" color="#238be5"/>
+            <use href="#sheet" transform="translate(0 102)" color="#27c3f4"/>
+            <use href="#sheet" transform="translate(0 68)" color="#15d4cb"/>
+            <use href="#sheet" transform="translate(0 34)" color="#30ecc7"/>
+            <use href="#sheet" color="#57edcd"/>
+            <path d="m110 100 110-55 110 55-110 55z" fill="url(#top)"/>
+            <path d="m146 100 74-37 74 37-74 37z" stroke="#0fa998" stroke-width="1.5" opacity=".65"/>
+            <path d="m183 100 37-18 37 18-37 18z" stroke="#0fa998" stroke-width="1.5" opacity=".65"/>
+          </g>
+          <path d="M110 256V100 M330 256V100 M220 311V155" stroke="#f1ffff" stroke-dasharray="2 6" opacity=".8"/>
+          <g stroke="#91deee" stroke-width="2">
+            <path d="M48 87h15M55.5 79.5v15M384 87h15M391.5 79.5v15M48 325h15M55.5 317.5v15M384 325h15M391.5 317.5v15"/>
+          </g>
+        </svg>
+        <div class="caption"><span>Snapmaker U1</span><span>0.4 mm &nbsp;·&nbsp; PLA</span></div>
+      </div>
+      <div class="panel">
+        <div class="badge">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
+          Local processing
+        </div>
+        <h1 id="heading" tabindex="-1">Slice a plate for your Snapmaker U1</h1>
+        <p id="subtitle">Drop a trusted 3MF here. The slicer uses the settings saved in your project to make G-code on this device.</p>
+        <div id="selection" hidden>
+          <strong id="filename"></strong>
+          <span id="size"></span>
+        </div>
+        <div id="working" hidden>
+          <div class="row"><span id="status" role="status"></span><span id="elapsed"></span></div>
+          <progress id="progress" max="100" aria-label="Slicing progress"></progress>
+        </div>
+        <div id="result" hidden>
+          <dl>
+            <div><dt>Layers</dt><dd id="layers"></dd></div>
+            <div><dt>Est. time</dt><dd id="duration"></dd></div>
+            <div><dt>Filament</dt><dd id="weight"></dd></div>
+          </dl>
+          <span id="bed"></span>
+        </div>
+        <div id="warnings" role="status" hidden></div>
+        <div id="error" role="alert" hidden></div>
+        <input id="file" type="file" accept=".3mf" hidden>
+        <div class="actions">
+          <button type="button" class="primary" id="slice" hidden>Slice plate
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+          </button>
+          <a class="primary" id="download" download hidden>Save G-code
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+          </a>
+          <button type="button" class="primary" id="choose">Choose 3MF</button>
+          <button type="button" id="sample">Try the cube</button>
+          <button type="button" id="cancel" hidden>Cancel slicing</button>
+        </div>
+        <p id="limits">One plate &nbsp;·&nbsp; 1–4 PLA colors &nbsp;·&nbsp; Up to 100 MB</p>
+        <noscript>Enable JavaScript to run the slicer locally.</noscript>
+      </div>
+    </section>
+    <div class="notes">
+      <details>
+        <summary>Which projects can I slice?</summary>
+        <p>Use a trusted, editable 3MF for the Snapmaker U1 with 0.4 mm nozzles, one plate and up to four PLA colors. If you have a multi-plate project, export the plate you need first.</p>
+        <p>Project settings can include printer instructions. Check the build surface, filament order and supports before slicing. Review the saved file in your usual slicer before printing.</p>
+        <p>This app only produces a local file. It cannot connect to your printer or start a print.</p>
+      </details>
+      <a id="profile" href="profile.3mf" download="U1-Generic-PLA.3mf">Download sample 3MF
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+      </a>
+    </div>
+  </main>
+  <footer>
+    <p>Powered by <span id="version">Snapmaker Orca</span> &amp; OrcaXR.<br><span id="offline" role="status">Preparing offline files…</span><br>Independent open-source software, provided without warranty.</p>
+    <nav aria-label="Licenses and credits">
+      <a href="AGPL-3.0.txt" target="_blank" rel="noreferrer">AGPLv3</a>
+      <a href="NOTICE" download="NOTICE.txt">Credits</a>
+      <a href="engine-notices.txt" target="_blank" rel="noreferrer">Third-party notices</a>
+    </nav>
+  </footer>
+  <!-- SOURCE_PARTS -->
+</body>
+</html>
