@@ -144,11 +144,14 @@ def check(files, metadata):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["sync", "verify", "restore", "check"])
+    parser.add_argument("action", choices=["sync", "verify", "restore", "check", "stage"])
     parser.add_argument("--archive", type=Path, help="Local full source ZIP for offline use")
     parser.add_argument("--sha256", help="Reviewed source archive hash required for sync")
     args = parser.parse_args()
     sync = args.action == "sync"
+    stage = args.action == "stage"
+    if stage and args.archive:
+        parser.error("Stage requires the live public source.")
     if sync != bool(args.sha256):
         parser.error("Pass --sha256 only with sync, which requires a reviewed hash.")
     if sync:
@@ -164,13 +167,13 @@ def main():
     if args.archive:
         require(args.archive.stat().st_size <= LIMIT, "Archive too large")
         data = args.archive.read_bytes()
-    elif sync:
+    elif sync or stage:
         data = live_source(expected)
     else:
         require(re.fullmatch(r"v\d+\.\d+\.\d+-u1\.[a-f0-9]{12}", pin["tag"]), "Invalid tag")
         data = fetch(RELEASES + pin["tag"] + "/" + NAME, LIMIT)
     files, metadata = validate(data, expected)
-    if sync and not args.archive:
+    if (sync or stage) and not args.archive:
         require(json.loads(fetch(APP + "release.json", 1024))["release"] == metadata["release"],
                 "Live engine differs from source")
     tracked = {name: files[name] for name in TRACKED}
@@ -179,13 +182,14 @@ def main():
     if sync:
         for name, blob in tracked.items():
             write(name, blob)
-        write("dist/" + NAME, data)
-        write("dist/SHA256SUMS", (expected + "  " + NAME + "\n").encode())
     else:
         for name, blob in tracked.items():
             require(destination(name).read_bytes() == blob, "Source differs at " + name)
-    if args.action == "check":
+    if args.action == "check" or stage:
         check(files, metadata)
+    if sync or stage:
+        write("dist/" + NAME, data)
+        write("dist/SHA256SUMS", (expected + "  " + NAME + "\n").encode())
     if args.action == "restore":
         inputs = files.keys() - TRACKED
         for name in inputs:

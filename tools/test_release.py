@@ -3,6 +3,7 @@
 import io
 import json
 import stat
+import sys
 import unittest
 from unittest.mock import patch
 from zipfile import ZipFile, ZipInfo
@@ -44,6 +45,36 @@ class SourceChecks(unittest.TestCase):
         data = archive()
         with self.assertRaisesRegex(ValueError, "allowlist"):
             release.validate(data, release.sha(data))
+
+    def test_stage_rejects_archive_override(self):
+        with patch.object(sys, "argv", ["release.py", "stage", "--archive", "other.zip"]), \
+                patch.object(sys, "stderr", io.StringIO()), self.assertRaises(SystemExit) as failure:
+            release.main()
+        self.assertEqual(failure.exception.code, 2)
+
+    def test_stage_rejects_wrong_deployment(self):
+        manifest = {"sha256": "0" * 64, "files": ["source.zip.001"]}
+        with patch.object(sys, "argv", ["release.py", "stage"]), \
+                patch.object(release, "fetch", return_value=json.dumps(manifest)) as get, \
+                patch.object(release, "write") as write:
+            with self.assertRaisesRegex(ValueError, "Live archive differs"):
+                release.main()
+            get.assert_called_once_with(release.APP + "source.json", 16384)
+            write.assert_not_called()
+
+    def test_stage_rejects_mirror_drift_before_repack(self):
+        files = {path: (release.ROOT / path).read_bytes() for path in release.TRACKED}
+        files["engine/package.mjs"] += b"// changed"
+        pin = json.loads((release.ROOT / release.PIN).read_bytes())
+        with patch.object(sys, "argv", ["release.py", "stage"]), \
+                patch.object(release, "live_source", return_value=b"test"), \
+                patch.object(release, "validate", return_value=(files, pin)), \
+                patch.object(release, "fetch", return_value=json.dumps(pin)), \
+                patch.object(release, "check") as repack, patch.object(release, "write") as write:
+            with self.assertRaisesRegex(ValueError, "Source differs at engine/package"):
+                release.main()
+            repack.assert_not_called()
+            write.assert_not_called()
 
     def test_unexpected_part_not_requested(self):
         manifest = {"sha256": "1" * 64, "files": ["source.zip.001", "../extra"]}

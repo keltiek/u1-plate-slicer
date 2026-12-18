@@ -62,7 +62,21 @@ python3 tools/release.py check --archive dist/U1-Plate-Slicer-source.zip
 (cd dist && sha256sum -c SHA256SUMS)
 ```
 
-Commit the reviewed mirror changes, tag that commit with the `tag` in [source-pin.json](source-pin.json), and attach **both** files from `dist/` to that GitHub release. The tag combines the upstream version and a prefix of the full archive digest so browser-only revisions also get distinct tags. Keep earlier release assets available. The script never pushes or publishes changes.
+### Publish a source release
+
+Commit the reviewed mirror changes. Once the corresponding build is live, run `python3 tools/release.py stage` to reproduce the release checks locally. This command downloads the public source, compares the checkout byte for byte with the mirrored files and repackages the app before writing the verified ZIP and checksum into `dist/`. It requires the deployed source and engine to match [source-pin.json](source-pin.json).
+
+To approve a new release, push the reviewed commit to `main` and push its exact pinned tag. The tag combines the upstream version and a prefix of the full archive digest so browser-only revisions also get distinct tags.
+
+```sh
+tag=$(python3 -c 'import json; print(json.load(open("source-pin.json"))["tag"])')
+git tag "$tag"
+git push origin "refs/tags/$tag"
+```
+
+The [Slicer source release workflow](.github/workflows/source-release.yml) runs the tests and stages both files on a read-only runner. A separate job rechecks the digest and tag commit, then creates the release with **U1-Plate-Slicer-source.zip** and **SHA256SUMS**. Only this job can publish. It uses GitHub’s temporary repository token. Existing releases stay in place.
+
+To check the current deployment and published GitHub archive again, select **Actions → Slicer source release → Run workflow** on `main`. Manual runs only verify. If the public build has moved on, sync and review the new pin before approving another tag.
 
 ## License and credits
 
