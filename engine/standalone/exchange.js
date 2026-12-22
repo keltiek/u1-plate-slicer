@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Each document handles one file. Static resources load from this origin.
 // File exchange stays in the browser. See EXCHANGE.md.
-let worker, port, timeout;
+let worker, port, timeout, legacy = false;
 function stop() {
   clearTimeout(timeout);
   worker?.terminate();
   port?.close();
 }
 function finish(result, transfer = []) {
-  try { port.postMessage({ ...result, release }, transfer); } finally { stop(); }
+  try { port.postMessage({ ...result, release: legacy ? previousRelease : release }, transfer); } finally { stop(); }
 }
 window.addEventListener('pagehide', stop);
 async function receive(event) {
@@ -20,17 +20,20 @@ async function receive(event) {
   window.removeEventListener('message', receive);
   port = event.ports[0];
   const { kind, bytes } = event.data;
+  legacy = !!previousRelease && event.data.release === undefined;
+  if (!legacy && event.data.release !== undefined && event.data.release !== release)
+    return finish({ error: 'The local slicer has changed. Update Print Lab and reload.' });
   try {
     timeout = setTimeout(() => finish({error: 'Slicing timed out.'}), 900000);
     if (kind === 'sample' && bytes === undefined) {
-      await loadEngine();
+      await loadEngine(legacy);
       const file = await verified('profile.3mf');
       return finish({format:'3mf', bytes:file}, [file]);
     }
-    if (kind !== 'slice' || !(bytes instanceof ArrayBuffer) || !bytes.byteLength || bytes.byteLength > 100 * 1024 * 1024)
-      throw Error('Choose a single 3MF under 100 MB.');
+    if (kind !== 'slice' || !(bytes instanceof ArrayBuffer) || !bytes.byteLength || bytes.byteLength > (legacy ? 100 : 128) * 1024 * 1024)
+      throw Error('Choose a single 3MF up to ' + (legacy ? 100 : 128) + ' MiB.');
     port.postMessage({progress: 'Reading the 3MF…'});
-    const [{module, binary}, inputSha256] = await Promise.all([loadEngine(), sha256(bytes)]);
+    const [{module, binary}, inputSha256] = await Promise.all([loadEngine(legacy), sha256(bytes)]);
     worker = new Worker(module, {type:'module'});
     worker.onmessage = ({ data }) => {
       if (data.progress) return port.postMessage({ progress: data.progress });

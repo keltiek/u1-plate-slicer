@@ -3,7 +3,7 @@
 
 const byId = id => document.getElementById(id);
 byId('version').textContent = version;
-const maxBytes = 100 * 1024 * 1024;
+const maxBytes = 128 * 1024 * 1024;
 const labels = {
   ready: ['Check your project', 'The slicer keeps the settings and printer instructions in this file. Continue only if you trust its source.'],
   running: ['Slicing this plate', 'Keep this tab open. You can cancel at any time.'],
@@ -49,7 +49,7 @@ function select(file, sample = false) {
   releaseFile();
   selection = undefined;
   if (!file || !/\.3mf$/i.test(file.name) || !file.size || file.size > maxBytes) {
-    screen('start', 'Choose one non-empty 3MF file up to 100 MB.');
+    screen('start', 'Choose one non-empty 3MF file up to 128 MiB.');
     return;
   }
   selection = file;

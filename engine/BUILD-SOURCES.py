@@ -197,7 +197,7 @@ def source_zip():
              'engine/package.mjs', 'engine/rebuild-standalone.sh', 'engine/build.sh',
              'engine/orcaxr.patch', 'engine/snapmaker-wasm.patch', 'engine/BUILD-STANDALONE.md']
     pages = {'EXCHANGE.md', 'exchange.html', 'exchange.js', 'index.html', 'index.js',
-             'style.css', 'icon.svg', 'icon128.png', 'worker.js', 'version.js',
+             'style.css', 'icon.svg', 'icon128.png', 'worker.js', 'worker-214.js', 'version.js',
              'profile.3mf', 'sw.js', 'boot.js', '_headers', '_redirects'}
     require({x.name for x in (HERE / 'standalone').iterdir()} == pages,
             'Check the standalone app source allowlist after adding or removing files')

@@ -15,7 +15,7 @@ function requireValid(condition, message = invalid) {
 // mesh itself. This is a compatibility check, not a way to trust third-party
 // instructions or custom macros embedded in a project.
 async function checkProject(bytes) {
-  requireValid(bytes instanceof ArrayBuffer && bytes.byteLength >= 22 && bytes.byteLength <= 100 * MiB);
+  requireValid(bytes instanceof ArrayBuffer && bytes.byteLength >= 22 && bytes.byteLength <= 128 * MiB);
   const zip = new DataView(bytes);
   const u16 = at => zip.getUint16(at, true);
   const u32 = at => zip.getUint32(at, true);
@@ -41,8 +41,11 @@ async function checkProject(bytes) {
     const start = local + 30 + length + u16(local + 28);
     requireValid(start + compressed <= u32(end + 16));
     total += size;
-    requireValid(total <= 256 * MiB && size <= 160 * MiB, 'The uncompressed project is too large.');
     const name = decoder.decode(part(offset + 46, length));
+    const mesh = /^3D\/Objects\/[^/]+\.model$/i.test(name);
+    requireValid(total <= 320 * MiB, 'The plate expands beyond 320 MiB. Export a smaller plate.');
+    requireValid(size <= (mesh ? 192 : 160) * MiB,
+      mesh ? 'One prepared mesh exceeds 192 MiB. Simplify the model in Orca.' : 'One project entry exceeds 160 MiB.');
     requireValid(name === decoder.decode(part(local + 30, length)));
     requireValid(!names.has(name) && !name.startsWith('/') && !/[\\\0]/.test(name) && !name.split('/').includes('..'));
     names.add(name);
@@ -114,7 +117,7 @@ if (self.name !== 'em-pthread') self.onmessage = async ({ data }) => {
       gcode.includes('; CONFIG_BLOCK_END') && /^; printer_model = Snapmaker U1\r?$/m.test(gcode) &&
       /^; total layer number: [1-9]\d*/m.test(gcode), 'The slicer could not produce a complete U1 file.');
     const { buffer } = new TextEncoder().encode(gcode);
-    requireValid(buffer.byteLength <= 128 * MiB, 'The G-code exceeds 128 MB. Try a smaller plate.');
+    requireValid(buffer.byteLength <= 128 * MiB, 'The G-code exceeds 128 MiB. Try a smaller plate.');
     postMessage({ bytes: buffer, warnings: Array.from(warnings) }, [buffer]);
   } catch (error) {
     postMessage({ error: error instanceof Error ? error.message : invalid });

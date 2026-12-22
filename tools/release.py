@@ -30,7 +30,7 @@ TRACKED = {"BUILD-STANDALONE.md", "native/SHA256SUMS"} | {
 } | {
     "engine/standalone/" + name for name in (
         "EXCHANGE.md exchange.html exchange.js index.html index.js style.css icon.svg "
-        "icon128.png worker.js version.js profile.3mf sw.js boot.js _headers _redirects"
+        "icon128.png worker.js worker-214.js version.js profile.3mf sw.js boot.js _headers _redirects"
     ).split()
 }
 BINARY = {"engine/artifacts/slic3r.mjs", "engine/artifacts/slic3r.wasm"}

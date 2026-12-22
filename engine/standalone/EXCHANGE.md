@@ -12,7 +12,7 @@ On load, send one postMessage to the precise slicer origin with one fresh transf
 | {protocol: "plate-files/1", kind: "slice", bytes: ArrayBuffer} | {format: "gcode", bytes: ArrayBuffer, warnings: string[], inputSha256: string, release: string} |
 | Either request | An error ends the exchange with {error: string, release: string} |
 
-The transfer limit is 100 MiB for a project and 128 MiB for G-code. Transfer the buffer instead of copying it. The private port can deliver progress messages of the form {progress: string} before the final file. Close the port and remove the frame after a reply or to cancel. A fresh request needs a new frame and port. The local slicer checks the project and has a 15 minute deadline.
+Include the expected release ID as the additional `release` field in both requests. Print Lab 2.15 accepts up to 128 MiB each for projects and G-code. Clients omitting the ID use the separately pinned 2.14 worker, with its original 100 MiB project limit. Transfer the buffer instead of copying it. The private port can deliver progress messages of the form {progress: string} before the final file. Close the port and remove the frame after a reply or to cancel. A fresh request needs a new frame and port. The local slicer checks the project and has a 15 minute deadline.
 
 Clients should compare inputSha256 to the SHA-256 digest of the submitted 3MF, and pin the release ID and expected stock sample hash independently. These hashes detect stale or mismatched content. The HTTPS publisher remains a trust boundary. Check the notices, warnings and generated output before using any result.
 

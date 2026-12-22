@@ -28,7 +28,14 @@ const raw = {
 };
 assert.equal(digest(raw['profile.3mf']), pin.profile);
 assert(raw['version.js'].includes("'Snapmaker Orca " + pin.version + "'"), 'Check version.js');
-const release = digest(Object.entries(raw).map(([name, data]) => digest(data) + '  ' + name + '\n').join(''));
+const releaseOf = files => digest(Object.entries(files).map(([name, data]) => digest(data) + '  ' + name + '\n').join(''));
+const release = releaseOf(raw);
+// Keep the actual pinned module for existing editors during the store rollout.
+// Never identify a different binary or preset as the previous release.
+const previous = text('worker-214.js');
+const legacy = releaseOf({ ...raw, 'worker.js': previous });
+if (!candidate) assert.equal(legacy, '6dcda9e4389fd8b1be469ca79b90f2814a1136ce6956a73f2b17b354dc731184',
+  'Review the compatibility window before upgrading the engine.');
 
 if (!candidate) {
   const credits = read('engine-notices.txt','utf8');
@@ -53,7 +60,9 @@ const thread = 'new URL("slic3r.mjs",import.meta.url)';
 const glue = raw['slic3r.mjs'];
 assert.equal(glue.split(thread).length, 2, 'Review Emscripten thread boot after upgrade.');
 assert(glue.includes('async function createSlic3r('));
-emit('worker.js', [glue.replace(thread, 'import.meta.url'), raw['version.js'], raw['worker.js']].join('\n'));
+const bundle = js => [glue.replace(thread, 'import.meta.url'), raw['version.js'], js].join('\n');
+emit('worker.js', bundle(raw['worker.js']));
+if (!candidate) emit('worker-214.js', bundle(previous));
 
 const source = {files:[]};
 let parts = '<p>Internal candidate build. Do not distribute.</p>';
@@ -77,9 +86,10 @@ if (!candidate) {
 const pins = ['worker.js','slic3r.wasm','profile.3mf'];
 for (const entry of ['exchange', 'index']) {
   const frontend = entry === 'index';
-  const files = frontend ? [...pins,...source.files] : pins;
+  const files = frontend ? [...pins,...source.files] : candidate ? pins : [...pins, 'worker-214.js'];
   const header = [
     'const release = ' + JSON.stringify(release) + ';',
+    'const previousRelease = ' + JSON.stringify(candidate ? null : legacy) + ';',
     'const pins = ' + JSON.stringify(Object.fromEntries(files.map(f => [f, integrity(f)]))) + ';',
     frontend ? raw['version.js'] + 'const source = ' + JSON.stringify(source) + ';' : '',
     text('boot.js'), text(entry + '.js')
