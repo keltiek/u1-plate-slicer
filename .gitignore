@@ -1,4 +1,5 @@
 /engine/artifacts/
+/engine/artifacts-217/
 /native/*
 !/native/SHA256SUMS
 /output/

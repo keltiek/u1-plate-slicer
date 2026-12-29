@@ -12,12 +12,16 @@ Slice one prepared Snapmaker U1 plate in your browser and save the G-code locall
 
 For your own project, use a trusted single-plate 3MF prepared for the U1. Check your printer, surface, materials and toolpaths before using any G-code.
 
+## Compatibility
+
+The app carries two pinned WebAssembly builds. The standard engine retains the existing PLA workflow and the workers for clients using the 2.14 and 2.17 file exchange. The enhanced engine adds support for larger assemblies and additional U1 profiles. Both sets of modules are in the complete source archive. See [the build guide](BUILD-STANDALONE.md) for separate rebuild instructions.
+
 ## What’s here
 
 This repository contains the standalone app, the local patches to [Snapmaker Orca](https://github.com/Snapmaker/OrcaSlicer) and [OrcaXR](https://github.com/ignacio82/OrcaXR), the U1 reference profile, the offline cache and build tools. The slicer can also exchange files through its [documented interface](engine/standalone/EXCHANGE.md). It works independently of the separate WarmLava Print Lab extension.
 
 - [Engine lock](engine/lock.json) records the exact upstream revisions and module hashes.
-- [Source pin](source-pin.json) identifies the release tag, engine digest and checksum of the complete source archive for this checkout.
+- [Source pin](source-pin.json) identifies the release tag, both engine identifiers and the checksum of the complete source archive for this checkout.
 - [Native checksums](native/SHA256SUMS) cover the included upstream sources, runtime sources and dependency archives.
 
 ### Get the complete source

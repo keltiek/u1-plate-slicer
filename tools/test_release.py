@@ -46,6 +46,27 @@ class SourceChecks(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "allowlist"):
             release.validate(data, release.sha(data))
 
+    def test_both_engine_ids_are_required(self):
+        pair = {"release": "a" * 64, "standardRelease": "b" * 64}
+        release.verify_engines(pair, pair)
+        for key in pair:
+            with self.assertRaisesRegex(ValueError, key):
+                release.verify_engines({**pair, key: "c" * 64}, pair)
+            with self.assertRaisesRegex(ValueError, key):
+                release.verify_engines({k: v for k, v in pair.items() if k != key}, pair)
+
+    def test_separate_modules_and_workers(self):
+        files = {path: b"module" for path in release.BINARY}
+        for name in ("worker.js", "worker-217.js", "version.js", "profile.3mf"):
+            files["engine/standalone/" + name] = b"fixture"
+        current = release.engine_id(files, "artifacts", "worker.js")
+        standard = release.engine_id(files, "compatibility", "worker-217.js")
+        self.assertEqual(current, standard)
+        for file in ["engine/artifacts-217/slic3r.wasm", "engine/standalone/worker-217.js"]:
+            changed = {**files, file: b"changed"}
+            self.assertEqual(release.engine_id(changed, "artifacts", "worker.js"), current)
+            self.assertNotEqual(release.engine_id(changed, "compatibility", "worker-217.js"), standard)
+
     def test_stage_rejects_archive_override(self):
         with patch.object(sys, "argv", ["release.py", "stage", "--archive", "other.zip"]), \
                 patch.object(sys, "stderr", io.StringIO()), self.assertRaises(SystemExit) as failure:

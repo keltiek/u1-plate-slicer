@@ -25,15 +25,16 @@ TRACKED = {"BUILD-STANDALONE.md", "native/SHA256SUMS"} | {
     "engine/" + name for name in (
         "AGPL-3.0.txt NOTICE engine-notices.txt lock.json BUILD-SOURCES.py "
         "package-source.mjs package.mjs rebuild-standalone.sh build.sh "
-        "orcaxr.patch snapmaker-wasm.patch BUILD-STANDALONE.md"
+        "orcaxr.patch snapmaker-wasm.patch u1-headless.patch u1-project.patch BUILD-STANDALONE.md"
     ).split()
 } | {
     "engine/standalone/" + name for name in (
         "EXCHANGE.md exchange.html exchange.js index.html index.js style.css icon.svg "
-        "icon128.png worker.js worker-214.js version.js profile.3mf sw.js boot.js _headers _redirects"
+        "icon128.png worker.js worker-214.js worker-217.js version.js profile.3mf sw.js boot.js _headers _redirects"
     ).split()
 }
-BINARY = {"engine/artifacts/slic3r.mjs", "engine/artifacts/slic3r.wasm"}
+MODULES = {"artifacts": "engine/artifacts/", "compatibility": "engine/artifacts-217/"}
+BINARY = {folder + file for folder in MODULES.values() for file in ("slic3r.mjs", "slic3r.wasm")}
 
 
 def require(ok, message):
@@ -89,19 +90,36 @@ def validate(data, expected):
         files = {path: archive.read(path) for path in names}
     lock = json.loads(files["engine/lock.json"])
     require(re.fullmatch(r"\d+\.\d+\.\d+", lock["version"]), "Invalid Orca version")
-    require(set(lock["artifacts"]) == {"slic3r.mjs", "slic3r.wasm"}, "Unexpected binaries")
-    hashes.update({"engine/artifacts/" + k: v for k, v in lock["artifacts"].items()})
+    for key, folder in MODULES.items():
+        require(set(lock[key]) == {"slic3r.mjs", "slic3r.wasm"}, "Unexpected binaries")
+        hashes.update({folder + k: v for k, v in lock[key].items()})
     hashes["engine/standalone/profile.3mf"] = lock["profile"]
     for path, digest in hashes.items():
         require(sha(files[path]) == digest, f"Bad input digest for {path}")
     require(files["BUILD-STANDALONE.md"] == files["engine/BUILD-STANDALONE.md"],
             "Mismatched build instructions")
-    resources = ["standalone/version.js", "standalone/worker.js", "artifacts/slic3r.mjs",
-                 "artifacts/slic3r.wasm", "standalone/profile.3mf"]
-    inner = "".join(sha(files["engine/" + f]) + "  " + Path(f).name + "\n" for f in resources)
-    pin = {"version": lock["version"], "release": sha(inner.encode()), "sha256": expected,
-           "tag": "v" + lock["version"] + "-u1." + expected[:12]}
+    pin = {"version": lock["version"],
+           "release": engine_id(files, "artifacts", "worker.js"),
+           "standardRelease": engine_id(files, "compatibility", "worker-217.js"),
+           "sha256": expected, "tag": "v" + lock["version"] + "-u1." + expected[:12]}
     return files, pin
+
+
+def engine_id(files, module, worker):
+    """The exchange identifies each engine by its original logical filenames."""
+    folder = MODULES[module]
+    resources = {"version.js": "engine/standalone/version.js",
+                 "worker.js": "engine/standalone/" + worker,
+                 "slic3r.mjs": folder + "slic3r.mjs",
+                 "slic3r.wasm": folder + "slic3r.wasm",
+                 "profile.3mf": "engine/standalone/profile.3mf"}
+    inner = "".join(sha(files[path]) + "  " + name + "\n" for name, path in resources.items())
+    return sha(inner.encode())
+
+
+def verify_engines(actual, expected):
+    for key in ("release", "standardRelease"):
+        require(actual.get(key) == expected[key], "Unexpected engine identifier for " + key)
 
 
 def destination(name):
@@ -132,7 +150,7 @@ def check(files, metadata):
         subprocess.run(["node", "engine/package.mjs"], cwd=base, env=env, check=True)
         generated = base / "output/slicer"
         actual = json.loads((generated / "web/v1/release.json").read_bytes())
-        require(actual["release"] == metadata["release"], "Unexpected repackaged engine")
+        verify_engines(actual, metadata)
         for line in (generated / "SHA256SUMS").read_text().splitlines():
             digest, name = line.split("  ", 1)
             path = generated / name
@@ -174,8 +192,7 @@ def main():
         data = fetch(RELEASES + pin["tag"] + "/" + NAME, LIMIT)
     files, metadata = validate(data, expected)
     if (sync or stage) and not args.archive:
-        require(json.loads(fetch(APP + "release.json", 1024))["release"] == metadata["release"],
-                "Live engine differs from source")
+        verify_engines(json.loads(fetch(APP + "release.json", 1024)), metadata)
     tracked = {name: files[name] for name in TRACKED}
     tracked["LICENSE"] = files["engine/AGPL-3.0.txt"]
     tracked[PIN] = (json.dumps(metadata, indent=2) + "\n").encode()
