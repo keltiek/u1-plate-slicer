@@ -1,0 +1,58 @@
+diff --git a/src/libslic3r/GCode.cpp b/src/libslic3r/GCode.cpp
+index 4bad5de..6c4d93d 100644
+--- a/src/libslic3r/GCode.cpp
++++ b/src/libslic3r/GCode.cpp
+@@ -2300,6 +2300,11 @@ void GCode::do_export(Print* print, const char* path, GCodeProcessorResult* resu
+     //    DoExport::update_print_estimated_times_stats(m_processor, print->m_print_statistics);
+     DoExport::update_print_estimated_stats(m_processor, m_writer.extruders(), print->m_print_statistics, print->config());
+     if (result != nullptr) {
++        // The WebAssembly host builds its own preview from the finished file.
++        // operator= copies even an rvalue. Drop the desktop viewer buffers
++        // after post-processing and statistics, before that second allocation.
++        m_processor.result().moves.clear();
++        m_processor.result().lines_ends.clear();
+         *result = std::move(m_processor.extract_result());
+         // set the filename to the correct value
+         result->filename = path;
+diff --git a/src/libslic3r/Geometry/Voronoi.cpp b/src/libslic3r/Geometry/Voronoi.cpp
+index 4f7173e..2a8649e 100644
+--- a/src/libslic3r/Geometry/Voronoi.cpp
++++ b/src/libslic3r/Geometry/Voronoi.cpp
+@@ -9,6 +9,9 @@
+ #include "libslic3r/MultiMaterialSegmentation.hpp"
+ #include "libslic3r/Line.hpp"
+ 
++// The browser host reads per-job counts independently of the bounded log.
++extern "C" void u1_repair_outcome(bool success);
++
+ namespace Slic3r::Geometry {
+ 
+ using PolygonsSegmentIndexConstIt = std::vector<Arachne::PolygonsSegmentIndex>::const_iterator;
+@@ -59,8 +62,10 @@ VoronoiDiagram::construct_voronoi(const SegmentIterator segment_begin, const Seg
+                 }
+ 
+                 m_state = State::REPAIR_UNSUCCESSFUL;
++                u1_repair_outcome(false);
+             } else {
+                 m_state = State::REPAIR_SUCCESSFUL;
++                u1_repair_outcome(true);
+             }
+         } else {
+             m_state      = State::REPAIR_NOT_NEEDED;
+diff --git a/src/libslic3r/Support/TreeSupport.cpp b/src/libslic3r/Support/TreeSupport.cpp
+index f5ed153..0e425ff 100644
+--- a/src/libslic3r/Support/TreeSupport.cpp
++++ b/src/libslic3r/Support/TreeSupport.cpp
+@@ -973,6 +973,12 @@ void TreeSupport::detect_overhangs(bool check_support_necessity/* = false*/)
+                 double duration{ std::chrono::duration_cast<second_>(clock_::now() - t0).count() };
+                 if (duration > 30 || overhangs_all_layers[layer_nr].size() > 100) {
+                     BOOST_LOG_TRIVIAL(info) << "detect_overhangs takes more than 30 secs, skip cantilever and sharp tails detection: layer_nr=" << layer_nr << " duration=" << duration;
++                    // In the serial advisory pass, one busy layer must not
++                    // suppress all subsequent floating-region checks. Still
++                    // skip this layer and retain the original time limit.
++                    // Leave actual support generation unchanged.
++                    if (check_support_necessity && duration <= 30)
++                        continue;
+                     config_detect_sharp_tails = false;
+                     config_remove_small_overhangs = false;
+                     continue;

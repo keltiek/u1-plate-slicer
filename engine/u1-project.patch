@@ -1,0 +1,114 @@
+diff --git a/wasm/slic3r_wasm.cpp b/wasm/slic3r_wasm.cpp
+index 35c79c0..23be695 100644
+--- a/wasm/slic3r_wasm.cpp
++++ b/wasm/slic3r_wasm.cpp
+@@ -26,6 +26,13 @@ extern "C" int pthread_setname_np(pthread_t, const char *) { return 0; }
+ #include <cstdlib>
+ #include <atomic>
+ #include <thread>
++
++// One serial job per disposable web worker. Record native outcomes rather
++// than treating the absence of an error in the text log as proof of repair.
++static std::atomic<unsigned> u1_repaired{0}, u1_failed{0}, u1_notifications{0};
++extern "C" void u1_repair_outcome(bool success) {
++    (success ? u1_repaired : u1_failed).fetch_add(1, std::memory_order_relaxed);
++}
+ #include <fstream>
+ #include <sstream>
+ #include <stdexcept>
+@@ -145,7 +152,7 @@ void apply_overrides_json(Slic3r::DynamicPrintConfig &cfg, const std::string &ov
+ // Slice [model] with the fully-resolved [cfg]: apply → validate → process →
+ // export, returning the G-code text.
+ std::string run_print(Slic3r::Model &model, Slic3r::DynamicPrintConfig &cfg,
+-                      const char *out_path)
++                      const char *out_path, bool file_only = false)
+ {
+     Slic3r::Print print;
+     print.apply(model, cfg);
+@@ -159,7 +166,19 @@ std::string run_print(Slic3r::Model &model, Slic3r::DynamicPrintConfig &cfg,
+         throw std::runtime_error("validate failed: " + err.string);
+     fprintf(stderr, "[orcaxr] validate ok\n");
+ 
+-    print.set_status_callback([](const Slic3r::PrintBase::SlicingStatus &st) {
++    print.set_status_callback([file_only](const Slic3r::PrintBase::SlicingStatus &st) {
++        // Warnings use negative progress and carry object names. Forward
++        // their typed outcome, never the object's label or translated text.
++        using Status = Slic3r::PrintBase::SlicingStatus;
++        using State = Slic3r::PrintStateBase;
++        if (file_only && (st.flags & (Status::UPDATE_PRINT_STEP_WARNINGS | Status::UPDATE_PRINT_OBJECT_STEP_WARNINGS))) {
++            if (!st.text.empty()) {
++                const bool supports = st.message_type == State::SlicingNeedSupportOn &&
++                    st.warning_level == State::WarningLevel::NON_CRITICAL;
++                u1_notifications.fetch_or(supports ? 1u : 2u, std::memory_order_relaxed);
++            }
++            return;
++        }
+         fprintf(stderr, "[orcaxr] %d%% %s\n", st.percent, st.text.c_str());
+     });
+     print.process();
+@@ -169,6 +188,7 @@ std::string run_print(Slic3r::Model &model, Slic3r::DynamicPrintConfig &cfg,
+     print.export_gcode(out_path, &result, nullptr);
+     fprintf(stderr, "[orcaxr] export done\n");
+ 
++    if (file_only) return {};
+     std::string gcode = read_all(out_path);
+     std::remove(out_path);
+     return gcode;
+@@ -326,11 +346,11 @@ std::string slice_painted_inner(const std::vector<float> &positions,
+  * the project config (empty = pure project settings).
+  */
+ std::string slice_project_inner(const std::string &bytes,
+-                                const std::string &overrides_json)
++                                const std::string &overrides_json, bool file_only = false)
+ {
+     ensure_resources();
+-    const char *in_path = "/tmp/orcaxr_proj.3mf";
+-    write_all(in_path, bytes);
++    const char *in_path = file_only ? "/tmp/plate.3mf" : "/tmp/orcaxr_proj.3mf";
++    if (!file_only) write_all(in_path, bytes);
+     // Early stage print: the 3MF parse below can run tens of seconds on a
+     // big project and emits nothing itself — the web client's stall
+     // watchdog needs a sign of life before it.
+@@ -412,7 +432,7 @@ std::string slice_project_inner(const std::string &bytes,
+     // m_print_config.normalize_fdm()).
+     cfg.normalize_fdm();
+     fprintf(stderr, "[orcaxr] project config ready\n");
+-    return run_print(model, cfg, "/tmp/orcaxr_out.gcode");
++    return run_print(model, cfg, "/tmp/orcaxr_out.gcode", file_only);
+ }
+ 
+ /// [max_threads] caps TBB parallelism for this call. Must stay below the
+@@ -637,6 +657,25 @@ void start_slice_file(const std::string &path, int max_threads,
+     }).detach();
+ }
+ 
++// Read the supplied file in place. Leave binary output in MEMFS so the
++// host can check its size before copying. No C++ or JS G-code string.
++std::string slice_plate_file()
++{
++    tbb::global_control limit(tbb::global_control::max_allowed_parallelism, 1);
++    u1_repaired = 0;
++    u1_failed = 0;
++    u1_notifications = 0;
++    try {
++        slice_project_inner({}, "{}", true);
++        return std::to_string(u1_repaired.load()) + "," + std::to_string(u1_failed.load()) +
++               "," + std::to_string(u1_notifications.load());
++    } catch (const std::exception &e) {
++        return std::string("ORCAXR_ERROR: ") + e.what();
++    } catch (...) {
++        return "ORCAXR_ERROR: unknown C++ exception";
++    }
++}
++
+ /// Synchronous project slice on the CALLING thread (no pthread). Used by
+ /// SAFE_HEAP / sanitizer diagnostic runs in Node, where instrumented memory
+ /// checks deadlock if the slice runs on a worker pthread. Not used by the web
+@@ -776,6 +815,7 @@ EMSCRIPTEN_BINDINGS(orcaxr_slic3r)
+     emscripten::function("startSlicePainted", &start_slice_painted);
+     emscripten::function("startSliceProject", &start_slice_project);
+     emscripten::function("sliceProjectSync", &slice_project_sync);
++    emscripten::function("slicePlateFile", &slice_plate_file);
+     emscripten::function("pollSlice", &poll_slice);
+     emscripten::function("startRepair", &start_repair);
+     emscripten::function("pollRepair", &poll_repair);

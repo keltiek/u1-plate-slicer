@@ -12,7 +12,7 @@ version=$(get version)
 cache="${WARMLAVA_ENGINE_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/warmlava-engine}"
 mkdir -p "$cache"
 cache=$(cd "$cache" && pwd)
-key=$({ get snapmaker; get orcaxr; get emsdk; get emscripten; cat "$recipe"/{*.patch,build.sh}; } | sha256sum | cut -c1-16)
+key=$({ get snapmaker; get orcaxr; get emsdk; get emscripten; cat "$recipe"/{orcaxr.patch,snapmaker-wasm.patch,u1-headless.patch,u1-project.patch,build.sh}; } | sha256sum | cut -c1-16)
 B="$cache/$version-$key"
 mkdir -p "$B" "$cache/tmp"
 export TMPDIR="$cache/tmp"
@@ -50,6 +50,8 @@ checkout xr ignacio82/OrcaXR "$(get orcaxr)" "$B/xr"
 grep -Fqx "#define Snapmaker_VERSION \"$version\"" "$B/orca/src/common_func/common_func.hpp"
 apply_patchset "$B/orca" "$recipe/snapmaker-wasm.patch"
 apply_patchset "$B/xr" "$recipe/orcaxr.patch"
+apply_patchset "$B/orca" "$recipe/u1-headless.patch"
+apply_patchset "$B/xr" "$recipe/u1-project.patch"
 shims="$B/xr/wasm/patches/untracked/src/libslic3r"
 cp -R "$shims"/{tbb,oneapi} "$B/orca/src/libslic3r/"
 cp "$shims/orcaxr_wasm_stubs_snapmaker.cpp" "$B/orca/src/libslic3r/orcaxr_wasm_stubs.cpp"

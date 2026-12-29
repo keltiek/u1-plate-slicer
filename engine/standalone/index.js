@@ -161,6 +161,7 @@ byId('slice').onclick = async () => {
       } else if (data.bytes instanceof ArrayBuffer && data.bytes.byteLength) {
         finish(job);
         try {
+          if (data.mixed) data.warnings.push('Check the support tool and contact layers. Orca estimates unsupported areas using the first material.');
           report(data.bytes, data.warnings);
         } catch {
           screen('ready', 'Could not save this result. Try slicing a smaller plate.');

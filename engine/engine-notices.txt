@@ -1,6 +1,6 @@
 U1 Plate Slicer
 WebAssembly engine and runtime notices
-15 December 2026
+27 December 2026
 
 This supplement accompanies AGPL-3.0.txt and NOTICE.
 It covers upstream software used to build the browser slicer. Entries
@@ -11,6 +11,10 @@ Contributors modified the Snapmaker Orca and OrcaXR build and bindings in
 December 2026 to run the slicer locally in the browser. The modifications
 include headless build configuration, WebAssembly thread compatibility,
 initialization and geometry fixes, and integration with the U1 preset.
+The new U1 binding also reports geometry repair outcomes, avoids copying
+unused desktop preview data and reads the completed file from MEMFS.
+It carries print-step warnings to the browser. The serial overhang check
+continues inspecting later layers after skipping a dense layer.
 Snapmaker Orca 2.4.2 and OrcaXR are licensed under the GNU Affero General
 Public License, version 3. See AGPL-3.0.txt. Credit goes to the Snapmaker,
 OrcaSlicer, Bambu Studio, PrusaSlicer, Slic3r and OrcaXR contributors.
@@ -25,6 +29,8 @@ Emscripten SDK
 https://github.com/emscripten-core/emsdk/tree/5ae2b4675db7bf3f066f9b2c74f6e45837e2c0dd
 
 Engine and preset SHA-256
+slic3r-u1.wasm  e52b8d54347c399a079dcbd454170a9d0862c247bc3ec365baa1740c06f321b2
+Earlier editors use the compatibility binary below. Both use the same loader.
 slic3r.wasm  c258926e51da2490d3648b013d17188e0b4689f67d5f191c03dece3cd9460933
 slic3r.mjs   2d13bf834460116453920ca6284a2e54d9828d6994d52d88231e45f9c5175c04
 profile.3mf  fef56cfe8f7e49e6f65acbcf668f5cf15988be81f5239ad844fb29e2f9800742

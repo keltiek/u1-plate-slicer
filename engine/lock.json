@@ -6,6 +6,10 @@
   "emscripten": "6.0.2",
   "profile": "fef56cfe8f7e49e6f65acbcf668f5cf15988be81f5239ad844fb29e2f9800742",
   "artifacts": {
+    "slic3r.wasm": "e52b8d54347c399a079dcbd454170a9d0862c247bc3ec365baa1740c06f321b2",
+    "slic3r.mjs": "2d13bf834460116453920ca6284a2e54d9828d6994d52d88231e45f9c5175c04"
+  },
+  "compatibility": {
     "slic3r.wasm": "c258926e51da2490d3648b013d17188e0b4689f67d5f191c03dece3cd9460933",
     "slic3r.mjs": "2d13bf834460116453920ca6284a2e54d9828d6994d52d88231e45f9c5175c04"
   }

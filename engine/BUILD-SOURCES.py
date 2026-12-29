@@ -39,7 +39,7 @@ def inputs():
     h = sha256()
     for key in ('snapmaker', 'orcaxr', 'emsdk', 'emscripten'):
         h.update((LOCK[key] + '\n').encode())
-    for name in ('orcaxr.patch', 'snapmaker-wasm.patch', 'build.sh'):
+    for name in ('orcaxr.patch', 'snapmaker-wasm.patch', 'u1-headless.patch', 'u1-project.patch', 'build.sh'):
         h.update((HERE / name).read_bytes())
     return CACHE / (LOCK['version'] + '-' + h.hexdigest()[:16])
 
@@ -168,7 +168,7 @@ def prepare():
         return NATIVE
     key = sha256()
     for name in ('BUILD-SOURCES.py', 'lock.json', 'engine-notices.txt', 'build.sh',
-                 'snapmaker-wasm.patch', 'orcaxr.patch'):
+                 'snapmaker-wasm.patch', 'orcaxr.patch', 'u1-headless.patch', 'u1-project.patch'):
         key.update((HERE / name).read_bytes())
     dest = CACHE / 'source-archives' / key.hexdigest()
     if not dest.exists():
@@ -195,18 +195,21 @@ def source_zip():
     files = ['engine/AGPL-3.0.txt', 'engine/NOTICE', 'engine/engine-notices.txt',
              'engine/lock.json', 'engine/BUILD-SOURCES.py', 'engine/package-source.mjs',
              'engine/package.mjs', 'engine/rebuild-standalone.sh', 'engine/build.sh',
-             'engine/orcaxr.patch', 'engine/snapmaker-wasm.patch', 'engine/BUILD-STANDALONE.md']
+             'engine/orcaxr.patch', 'engine/snapmaker-wasm.patch', 'engine/BUILD-STANDALONE.md',
+             'engine/u1-project.patch', 'engine/u1-headless.patch']
     pages = {'EXCHANGE.md', 'exchange.html', 'exchange.js', 'index.html', 'index.js',
-             'style.css', 'icon.svg', 'icon128.png', 'worker.js', 'worker-214.js', 'version.js',
+             'style.css', 'icon.svg', 'icon128.png', 'worker.js', 'worker-214.js', 'worker-217.js', 'version.js',
              'profile.3mf', 'sw.js', 'boot.js', '_headers', '_redirects'}
     require({x.name for x in (HERE / 'standalone').iterdir()} == pages,
             'Check the standalone app source allowlist after adding or removing files')
     files.extend('engine/standalone/' + f for f in pages)
     require(sha(HERE / 'standalone/profile.3mf') == LOCK['profile'], 'Unexpected reference preset')
     require(set(LOCK['artifacts']) == {'slic3r.mjs', 'slic3r.wasm'}, 'Check the engine artifacts')
-    for f, digest in LOCK['artifacts'].items():
-        require(sha(HERE / 'artifacts' / f) == digest, 'Unexpected binary ' + f)
-        files.append('engine/artifacts/' + f)
+    for directory, key in [('artifacts', 'artifacts'), ('artifacts-217', 'compatibility')]:
+        require(set(LOCK[key]) == {'slic3r.mjs', 'slic3r.wasm'}, 'Check the engine artifacts')
+        for f, digest in LOCK[key].items():
+            require(sha(HERE / directory / f) == digest, 'Unexpected binary ' + f)
+            files.append('engine/' + directory + '/' + f)
     sources = {f: HERE.parent / f for f in files}
     sources['BUILD-STANDALONE.md'] = HERE / 'BUILD-STANDALONE.md'
     sources.update({'native/' + f: dest / f for f in verify_native(dest)})

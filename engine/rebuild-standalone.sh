@@ -21,6 +21,10 @@ if [[ ! -f "$cache/prepared" ]]; then
     tar -xf "$native/sources.tar.xz" -C "$cache"
     git -C "$B/orca" apply "$recipe/snapmaker-wasm.patch"
     git -C "$B/xr" apply "$recipe/orcaxr.patch"
+    if [[ "${U1_COMPATIBILITY:-0}" != 1 ]]; then
+        git -C "$B/orca" apply "$recipe/u1-headless.patch"
+        git -C "$B/xr" apply "$recipe/u1-project.patch"
+    fi
     shims="$B/xr/wasm/patches/untracked/src/libslic3r"
     cp -R "$shims"/{tbb,oneapi} "$B/orca/src/libslic3r/"
     cp "$shims/orcaxr_wasm_stubs_snapmaker.cpp" "$B/orca/src/libslic3r/orcaxr_wasm_stubs.cpp"
@@ -49,8 +53,9 @@ for name, archive, url, expected in records:
         source = source.replace('CMAKE_ARGS\n', 'CMAKE_ARGS\n        -DBUILD:STRING=20261215\n')
     recipe.write_text(source.replace(url, file.absolute().as_uri()).replace(expected, new_hash))
 PY
-    touch "$cache/prepared"
+    echo "${U1_COMPATIBILITY:-0}" > "$cache/prepared"
 fi
+[[ "$(cat "$cache/prepared")" == "${U1_COMPATIBILITY:-0}" ]] || { echo "Use a fresh work directory for the other engine."; exit 1; }
 if [[ "${1:-}" = --prepare-only ]]; then
     echo "Sources ready in $B"
     exit 0
@@ -75,6 +80,8 @@ source "$sdk/emsdk_env.sh"
 sed -n '/^export PATH=.*EMSCRIPTEN=/,/^nice .*bash build_wasm_module_snapmaker.sh$/p' "$recipe/build.sh" > "$cache/compile.sh"
 grep -q 'bash build_wasm_module_snapmaker.sh$' "$cache/compile.sh"
 source "$cache/compile.sh"
-mkdir -p "$recipe/artifacts"
-cp "$B"/xr/wasm/dist/slic3r.{mjs,wasm} "$recipe/artifacts/"
-sha256sum "$recipe"/artifacts/slic3r.{mjs,wasm}
+dest="$recipe/artifacts"
+if [[ "${U1_COMPATIBILITY:-0}" == 1 ]]; then dest="$recipe/artifacts-217"; fi
+mkdir -p "$dest"
+cp "$B"/xr/wasm/dist/slic3r.{mjs,wasm} "$dest/"
+sha256sum "$dest"/slic3r.{mjs,wasm}

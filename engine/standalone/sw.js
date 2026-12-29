@@ -3,7 +3,7 @@
 // this service worker. Source downloads stay separate and on demand.
 const prefix = 'u1-plate-v1-';
 const cacheName = prefix + revision;
-const binary = 'slic3r.wasm';
+const binary = path => path === 'slic3r.wasm' || path === 'slic3r-u1.wasm';
 const binaryCache = 'u1-wasm-v1';
 async function resource(path) {
   const res = await fetch(path, {
@@ -17,7 +17,7 @@ async function resource(path) {
 // Chromium may give a third-party frame only a few MB of persistent
 // storage. Compress the verified engine once and share it across UI updates.
 // The page's SRI check always applies to the *uncompressed* module.
-async function ensureBinary() {
+async function ensureBinary(binary) {
   const cache = await caches.open(binaryCache);
   const old = await cache.match(binary);
   if (old?.headers.get('X-Integrity') === resources[binary]) return old;
@@ -33,7 +33,7 @@ self.addEventListener('install', event => event.waitUntil((async () => {
   const cache = await caches.open(cacheName);
   try {
     await Promise.all(Object.keys(resources).map(async path => {
-      if (path === binary) return ensureBinary();
+      if (binary(path)) return ensureBinary(path);
       await cache.put(path, await resource(path));
     }));
     await self.skipWaiting();
@@ -56,8 +56,8 @@ self.addEventListener('fetch', event => {
   const path = request.url.slice(self.registration.scope.length);
   if (!Object.hasOwn(resources, path)) return;
   event.respondWith((async () => {
-    if (path === binary) {
-      const packed = await ensureBinary();
+    if (binary(path)) {
+      const packed = await ensureBinary(path);
       return new Response(packed.body.pipeThrough(new DecompressionStream('gzip')), {
         headers: { 'Content-Type': 'application/wasm' }
       });
