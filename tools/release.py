@@ -25,15 +25,16 @@ TRACKED = {"BUILD-STANDALONE.md", "native/SHA256SUMS"} | {
     "engine/" + name for name in (
         "AGPL-3.0.txt NOTICE engine-notices.txt lock.json BUILD-SOURCES.py "
         "package-source.mjs package.mjs rebuild-standalone.sh build.sh "
-        "orcaxr.patch snapmaker-wasm.patch u1-headless.patch u1-project.patch BUILD-STANDALONE.md"
+        "orcaxr.patch snapmaker-wasm.patch snapmaker-242.patch u1-headless.patch u1-project.patch BUILD-STANDALONE.md"
     ).split()
 } | {
     "engine/standalone/" + name for name in (
         "EXCHANGE.md exchange.html exchange.js index.html index.js style.css icon.svg "
-        "icon128.png worker.js worker-214.js worker-217.js version.js profile.3mf sw.js boot.js _headers _redirects"
+        "icon128.png worker.js worker-214.js worker-217.js worker-218.js version.js version-242.js profile.3mf sw.js boot.js _headers _redirects"
     ).split()
 }
-MODULES = {"artifacts": "engine/artifacts/", "compatibility": "engine/artifacts-217/"}
+MODULES = {"artifacts": "engine/artifacts/", "compatibility": "engine/artifacts-217/",
+           "u1Compatibility": "engine/artifacts-218/"}
 BINARY = {folder + file for folder in MODULES.values() for file in ("slic3r.mjs", "slic3r.wasm")}
 
 
@@ -78,18 +79,22 @@ def validate(data, expected):
                     "Expected regular source files only")
         hashes = {}
         for row in archive.read("native/SHA256SUMS").decode().splitlines():
-            match = re.fullmatch(r"([0-9a-f]{64})  ((?:sources|emscripten)\.tar\.xz|"
+            match = re.fullmatch(r"([0-9a-f]{64})  ((?:sources|sources-242|emscripten)\.tar\.xz|"
                                  r"downloads/[A-Za-z0-9]+/[A-Za-z0-9][A-Za-z0-9._-]*)", row)
             require(match, "Unknown native archive path")
             digest, path = match.groups()
             require("native/" + path not in hashes, "Repeated archive path")
             hashes["native/" + path] = digest
-        require(len(hashes) == 18 and {"native/sources.tar.xz", "native/emscripten.tar.xz"} <= hashes.keys(),
+        required = {"native/sources.tar.xz", "native/sources-242.tar.xz", "native/emscripten.tar.xz"}
+        require(len(hashes) == 19 and required <= hashes.keys(),
                 "Review native dependency changes")
         require(set(names) == TRACKED | BINARY | hashes.keys(), "Review source file allowlist")
         files = {path: archive.read(path) for path in names}
     lock = json.loads(files["engine/lock.json"])
     require(re.fullmatch(r"\d+\.\d+\.\d+", lock["version"]), "Invalid Orca version")
+    require(lock["previousVersion"] == "2.4.2" and
+            hashes["native/sources-242.tar.xz"] == lock["previousSources"],
+            "Previous engine sources differ from the lock")
     for key, folder in MODULES.items():
         require(set(lock[key]) == {"slic3r.mjs", "slic3r.wasm"}, "Unexpected binaries")
         hashes.update({folder + k: v for k, v in lock[key].items()})
@@ -101,6 +106,8 @@ def validate(data, expected):
     pin = {"version": lock["version"],
            "release": engine_id(files, "artifacts", "worker.js"),
            "standardRelease": engine_id(files, "compatibility", "worker-217.js"),
+           "legacyRelease": engine_id(files, "compatibility", "worker-214.js"),
+           "previousU1Release": engine_id(files, "u1Compatibility", "worker-218.js"),
            "sha256": expected, "tag": "v" + lock["version"] + "-u1." + expected[:12]}
     return files, pin
 
@@ -108,7 +115,8 @@ def validate(data, expected):
 def engine_id(files, module, worker):
     """The exchange identifies each engine by its original logical filenames."""
     folder = MODULES[module]
-    resources = {"version.js": "engine/standalone/version.js",
+    version = "version.js" if module == "artifacts" else "version-242.js"
+    resources = {"version.js": "engine/standalone/" + version,
                  "worker.js": "engine/standalone/" + worker,
                  "slic3r.mjs": folder + "slic3r.mjs",
                  "slic3r.wasm": folder + "slic3r.wasm",
@@ -151,6 +159,16 @@ def check(files, metadata):
         generated = base / "output/slicer"
         actual = json.loads((generated / "web/v1/release.json").read_bytes())
         verify_engines(actual, metadata)
+        for key, binary, worker in [
+            ("artifacts", "slic3r-u1-" + metadata["version"] + ".wasm", "worker-" + metadata["version"] + ".js"),
+            ("u1Compatibility", "slic3r-u1.wasm", "worker.js"),
+            ("compatibility", "slic3r.wasm", "worker-217.js"),
+        ]:
+            require((generated / "web/v1" / binary).read_bytes() == files[MODULES[key] + "slic3r.wasm"],
+                    "Wrong deployed module for " + worker)
+        exchange = (generated / "web/v1/exchange.js").read_text()
+        for key in ("release", "previousU1Release", "standardRelease", "legacyRelease"):
+            require(metadata[key] in exchange, "Missing worker identity for " + key)
         for line in (generated / "SHA256SUMS").read_text().splitlines():
             digest, name = line.split("  ", 1)
             path = generated / name

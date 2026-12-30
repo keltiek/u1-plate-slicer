@@ -57,7 +57,7 @@ class SourceChecks(unittest.TestCase):
 
     def test_separate_modules_and_workers(self):
         files = {path: b"module" for path in release.BINARY}
-        for name in ("worker.js", "worker-217.js", "version.js", "profile.3mf"):
+        for name in ("worker.js", "worker-217.js", "version.js", "version-242.js", "profile.3mf"):
             files["engine/standalone/" + name] = b"fixture"
         current = release.engine_id(files, "artifacts", "worker.js")
         standard = release.engine_id(files, "compatibility", "worker-217.js")
@@ -66,6 +66,26 @@ class SourceChecks(unittest.TestCase):
             changed = {**files, file: b"changed"}
             self.assertEqual(release.engine_id(changed, "artifacts", "worker.js"), current)
             self.assertNotEqual(release.engine_id(changed, "compatibility", "worker-217.js"), standard)
+
+    def test_previous_u1_engine_has_its_own_worker_and_binary(self):
+        files = {path: b"module" for path in release.BINARY | release.TRACKED}
+        previous = release.engine_id(files, "u1Compatibility", "worker-218.js")
+        for path in ("engine/artifacts-218/slic3r.wasm", "engine/standalone/worker-218.js"):
+            changed = {**files, path: b"changed"}
+            self.assertNotEqual(release.engine_id(changed, "u1Compatibility", "worker-218.js"), previous)
+            self.assertEqual(release.engine_id(changed, "artifacts", "worker.js"), previous)
+            self.assertEqual(release.engine_id(changed, "compatibility", "worker-217.js"), previous)
+
+    def test_older_workers_share_the_frozen_version_only(self):
+        files = {path: b"module" for path in release.BINARY | release.TRACKED}
+        initial = release.engine_id(files, "artifacts", "worker.js")
+        files["engine/standalone/version.js"] = b"new"
+        self.assertNotEqual(release.engine_id(files, "artifacts", "worker.js"), initial)
+        for module, name in (("compatibility", "worker-214.js"), ("compatibility", "worker-217.js"),
+                             ("u1Compatibility", "worker-218.js")):
+            self.assertEqual(release.engine_id(files, module, name), initial)
+            changed = {**files, "engine/standalone/version-242.js": b"new"}
+            self.assertNotEqual(release.engine_id(changed, module, name), initial)
 
     def test_stage_rejects_archive_override(self):
         with patch.object(sys, "argv", ["release.py", "stage", "--archive", "other.zip"]), \
