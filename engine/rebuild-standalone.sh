@@ -14,14 +14,21 @@ for tool in node git python3 tar xz make m4 makeinfo patch; do command -v "$tool
 get() { node -p "JSON.parse(require('fs').readFileSync(process.argv[1]))[process.argv[2]]" "$lock" "$1"; }
 cache="$project/work"
 B="$cache/sources"
+mode="${U1_COMPATIBILITY:-0}"
+case "$mode" in
+    0) source_file=sources.tar.xz; port_patch=snapmaker-wasm.patch; dest="$recipe/artifacts"; export JPEG_BUILD= ;;
+    1) source_file=sources-242.tar.xz; port_patch=snapmaker-242.patch; dest="$recipe/artifacts-217"; export JPEG_BUILD=20261215 ;;
+    218) source_file=sources-242.tar.xz; port_patch=snapmaker-242.patch; dest="$recipe/artifacts-218"; export JPEG_BUILD=20261227 ;;
+    *) echo "Use U1_COMPATIBILITY=0, 1 or 218." >&2; exit 1 ;;
+esac
 mkdir -p "$cache/tmp"
 export TMPDIR="$cache/tmp" GIT_CEILING_DIRECTORIES="$cache"
 if [[ ! -f "$cache/prepared" ]]; then
     [[ ! -e "$B" ]] || { echo "Previous preparation interrupted. Move work/ aside and try again." >&2; exit 1; }
-    tar -xf "$native/sources.tar.xz" -C "$cache"
-    git -C "$B/orca" apply "$recipe/snapmaker-wasm.patch"
+    tar -xf "$native/$source_file" -C "$cache"
+    git -C "$B/orca" apply "$recipe/$port_patch"
     git -C "$B/xr" apply "$recipe/orcaxr.patch"
-    if [[ "${U1_COMPATIBILITY:-0}" != 1 ]]; then
+    if [[ "$mode" != 1 ]]; then
         git -C "$B/orca" apply "$recipe/u1-headless.patch"
         git -C "$B/xr" apply "$recipe/u1-project.patch"
     fi
@@ -35,6 +42,7 @@ if [[ ! -f "$cache/prepared" ]]; then
     python3 -I - <<'PY'
 from hashlib import sha256
 from pathlib import Path
+import os
 import re
 notes = Path('engine/engine-notices.txt').read_text()
 records = re.findall(r'^([A-Za-z0-9]+) / ([a-zA-Z0-9_.-]+)\n(https://\S+)\nSHA-256 ([a-f0-9]{64})$', notes, re.M)
@@ -47,10 +55,10 @@ for name, archive, url, expected in records:
     source = recipe.read_text()
     if url not in source or expected not in source:
         raise ValueError('Unrecognized dependency pin for ' + name)
-    if name == 'JPEG':
+    if name == "JPEG" and os.environ["JPEG_BUILD"]:
         # The release's libjpeg-turbo defaults to the current date. Keep the
         # exact release build identifier reproducible independently of today.
-        source = source.replace('CMAKE_ARGS\n', 'CMAKE_ARGS\n        -DBUILD:STRING=20261215\n')
+        source = source.replace('CMAKE_ARGS\n', 'CMAKE_ARGS\n        -DBUILD:STRING=' + os.environ['JPEG_BUILD'] + '\n')
     recipe.write_text(source.replace(url, file.absolute().as_uri()).replace(expected, new_hash))
 PY
     echo "${U1_COMPATIBILITY:-0}" > "$cache/prepared"
@@ -80,8 +88,6 @@ source "$sdk/emsdk_env.sh"
 sed -n '/^export PATH=.*EMSCRIPTEN=/,/^nice .*bash build_wasm_module_snapmaker.sh$/p' "$recipe/build.sh" > "$cache/compile.sh"
 grep -q 'bash build_wasm_module_snapmaker.sh$' "$cache/compile.sh"
 source "$cache/compile.sh"
-dest="$recipe/artifacts"
-if [[ "${U1_COMPATIBILITY:-0}" == 1 ]]; then dest="$recipe/artifacts-217"; fi
 mkdir -p "$dest"
 cp "$B"/xr/wasm/dist/slic3r.{mjs,wasm} "$dest/"
 sha256sum "$dest"/slic3r.{mjs,wasm}

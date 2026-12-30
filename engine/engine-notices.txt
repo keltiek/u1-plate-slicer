@@ -1,6 +1,6 @@
 U1 Plate Slicer
 WebAssembly engine and runtime notices
-27 December 2026
+30 December 2026
 
 This supplement accompanies AGPL-3.0.txt and NOTICE.
 It covers upstream software used to build the browser slicer. Entries
@@ -15,12 +15,17 @@ The new U1 binding also reports geometry repair outcomes, avoids copying
 unused desktop preview data and reads the completed file from MEMFS.
 It carries print-step warnings to the browser. The serial overhang check
 continues inspecting later layers after skipping a dense layer.
-Snapmaker Orca 2.4.2 and OrcaXR are licensed under the GNU Affero General
+Snapmaker Orca 2.4.3, the 2.4.2 compatibility engines and OrcaXR are
+licensed under the GNU Affero General
 Public License, version 3. See AGPL-3.0.txt. Credit goes to the Snapmaker,
 OrcaSlicer, Bambu Studio, PrusaSlicer, Slic3r and OrcaXR contributors.
 
 Snapmaker Orca, including U1 preset sources and vendored components
+https://github.com/Snapmaker/OrcaSlicer/tree/4e2cec3ab81a332c18b27d05e69ddbc63438189a
+Earlier clients use Snapmaker Orca 2.4.2
 https://github.com/Snapmaker/OrcaSlicer/tree/e8f1aa06d6881c87083fcb79c674479dae22b6a7
+Both releases use the same U1 profile revision
+https://github.com/Snapmaker/snapmaker-profiles/tree/655b5b7f1711d1aa64d5fd00e061ba76514b0e4c
 OrcaXR bindings and compatibility code
 https://github.com/ignacio82/OrcaXR/tree/f3d828f5413c8fcd1becb8991ebdba57dd376db5/wasm
 Emscripten 6.0.2
@@ -29,8 +34,10 @@ Emscripten SDK
 https://github.com/emscripten-core/emsdk/tree/5ae2b4675db7bf3f066f9b2c74f6e45837e2c0dd
 
 Engine and preset SHA-256
+slic3r-u1-2.4.3.wasm  4371c91527df46b8692e84a8bf0bcca005a8ec66c3c47413c9a1aa93bf492514
+Earlier U1 and standard clients keep their respective binaries.
 slic3r-u1.wasm  e52b8d54347c399a079dcbd454170a9d0862c247bc3ec365baa1740c06f321b2
-Earlier editors use the compatibility binary below. Both use the same loader.
+All three modules use the same JavaScript loader.
 slic3r.wasm  c258926e51da2490d3648b013d17188e0b4689f67d5f191c03dece3cd9460933
 slic3r.mjs   2d13bf834460116453920ca6284a2e54d9828d6994d52d88231e45f9c5175c04
 profile.3mf  fef56cfe8f7e49e6f65acbcf668f5cf15988be81f5239ad844fb29e2f9800742

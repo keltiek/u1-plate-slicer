@@ -30,28 +30,49 @@ assert.equal(digest(raw['profile.3mf']), pin.profile);
 assert(raw['version.js'].includes("'Snapmaker Orca " + pin.version + "'"), 'Check version.js');
 const releaseOf = files => digest(Object.entries(files).map(([name, data]) => digest(data) + '  ' + name + '\n').join(''));
 const release = releaseOf(raw);
-// Keep the actual pinned module for existing editors during the store rollout.
-// Never identify a different binary or preset as the previous release.
-const previous = text('worker-214.js');
-const standard = text('worker-217.js');
-const compatible = candidate ? raw : {
-  ...raw,
-  'slic3r.mjs': read('artifacts-217/slic3r.mjs', 'utf8'),
-  'slic3r.wasm': read('artifacts-217/slic3r.wasm')
+// The file exchange keeps its stable address and wire protocol. Each
+// generation gets the exact version, worker and binary it pinned. New
+// modules get versioned paths so old documents never receive new bytes.
+assert.match(pin.version, /^\d+\.\d+\.\d+$/);
+const engines = {
+  current: {
+    id: release,
+    worker: candidate ? 'worker.js' : 'worker-' + pin.version + '.js',
+    binary: candidate ? 'slic3r.wasm' : 'slic3r-u1-' + pin.version + '.wasm',
+  },
 };
-const standardRelease = releaseOf({ ...compatible, 'worker.js': standard });
-if (!candidate) assert.equal(standardRelease, '878fc1c14101ae94924980541f495e950bfeb35ba5070c238022e7453cd5e964',
-  'Review the standard plate compatibility window before upgrading the engine.');
-const legacy = releaseOf({ ...compatible, 'worker.js': previous });
-if (!candidate) assert.equal(legacy, '6dcda9e4389fd8b1be469ca79b90f2814a1136ce6956a73f2b17b354dc731184',
-  'Review the compatibility window before upgrading the engine.');
-
+const modules = { current: raw };
 if (!candidate) {
+  function older(generation, directory, source, worker, binary, id) {
+    const files = {
+      ...raw,
+      'version.js': text('version-242.js'),
+      'worker.js': text(source),
+      'slic3r.mjs': read(directory + '/slic3r.mjs', 'utf8'),
+      'slic3r.wasm': read(directory + '/slic3r.wasm'),
+    };
+    assert(files['version.js'].includes("'Snapmaker Orca " + pin.previousVersion + "'"));
+    assert.equal(releaseOf(files), id, 'Review the ' + generation + ' compatibility bundle.');
+    engines[generation] = { id, worker, binary };
+    modules[generation] = files;
+  }
+  older('legacy', 'artifacts-217', 'worker-214.js', 'worker-214.js', 'slic3r.wasm',
+    '6dcda9e4389fd8b1be469ca79b90f2814a1136ce6956a73f2b17b354dc731184');
+  older('standard', 'artifacts-217', 'worker-217.js', 'worker-217.js', 'slic3r.wasm',
+    '878fc1c14101ae94924980541f495e950bfeb35ba5070c238022e7453cd5e964');
+  older('enhanced', 'artifacts-218', 'worker-218.js', 'worker.js', 'slic3r-u1.wasm',
+    '83c0dea27207840b55de7ab75777a2f6e1f53a1a820788a67017ca0cdb9d674c');
+
   const credits = read('engine-notices.txt','utf8');
-  for (const [file, hash] of Object.entries(pin.artifacts)) assert.equal(digest(raw[file]), hash, file);
-  for (const [file, hash] of Object.entries(pin.compatibility)) assert.equal(digest(compatible[file]), hash, file);
-  for (const hash of [...Object.values(pin.artifacts), ...Object.values(pin.compatibility), pin.profile])
-    assert(credits.includes(hash), 'Review notices after an engine update.');
+  for (const [mode, pins] of [
+    ['current', pin.artifacts], ['enhanced', pin.u1Compatibility], ['standard', pin.compatibility]
+  ]) {
+    for (const [file, hash] of Object.entries(pins)) {
+      assert.equal(digest(modules[mode][file]), hash, mode + ' ' + file);
+      assert(credits.includes(hash), 'Review notices after an engine update.');
+    }
+  }
+  assert(credits.includes(pin.profile));
   execFileSync(process.execPath,['package-source.mjs'],{stdio:'inherit'});
 }
 rmSync(root, {recursive:true, force:true});
@@ -59,23 +80,19 @@ mkdirSync(web, {recursive:true});
 for (const name of ['_headers','_redirects']) write(join(root,name), text(name));
 for (const name of ['AGPL-3.0.txt','engine-notices.txt','NOTICE']) emit(name, read(name));
 for (const name of ['icon.svg','icon128.png','style.css','EXCHANGE.md']) emit(name, read('standalone/' + name));
-emit('release.json', JSON.stringify({ release, standardRelease: candidate ? release : standardRelease }) + '\n');
+emit('release.json', JSON.stringify({ release, standardRelease: engines.standard?.id ?? release }) + '\n');
 emit('profile.3mf', raw['profile.3mf']);
-// Older cached clients refer to this literal name and verify its integrity.
-emit('slic3r.wasm', compatible['slic3r.wasm']);
-if (!candidate) emit('slic3r-u1.wasm', raw['slic3r.wasm']);
-
-// Bundle the checked Emscripten module and the worker at build time.
-// Every thread uses the same verified immutable blob, including child
+// All threads use the same verified immutable blob, including child
 // threads that would ordinarily load a sibling via a URL relative to it.
 const thread = 'new URL("slic3r.mjs",import.meta.url)';
-const glue = raw['slic3r.mjs'];
-assert.equal(glue.split(thread).length, 2, 'Review Emscripten thread boot after upgrade.');
-assert(glue.includes('async function createSlic3r('));
-const bundle = (js, loader = glue) => [loader.replace(thread, 'import.meta.url'), raw['version.js'], js].join('\n');
-emit('worker.js', bundle(raw['worker.js']));
-if (!candidate) emit('worker-214.js', bundle(previous, compatible['slic3r.mjs']));
-if (!candidate) emit('worker-217.js', bundle(standard, compatible['slic3r.mjs']));
+for (const [mode, target] of Object.entries(engines)) {
+  const files = modules[mode];
+  const glue = files['slic3r.mjs'];
+  assert.equal(glue.split(thread).length, 2, 'Review Emscripten thread boot after upgrade.');
+  assert(glue.includes('async function createSlic3r('));
+  emit(target.worker, [glue.replace(thread, 'import.meta.url'), files['version.js'], files['worker.js']].join('\n'));
+  emit(target.binary, files['slic3r.wasm']);
+}
 
 const source = {files:[]};
 let parts = '<p>Internal candidate build. Do not distribute.</p>';
@@ -96,15 +113,14 @@ if (!candidate) {
     source.files.map((file, i) => '<a href="' + file + '" download>Part ' + (i+1) + '</a>').join(' ') +
     '</p><p><code>cat source.zip.0* &gt; U1-Plate-Slicer-source.zip</code></p><p>SHA-256<br><code>' + source.sha256 + '</code></p></details>';
 }
-const pins = ['worker.js',candidate ? 'slic3r.wasm' : 'slic3r-u1.wasm','profile.3mf'];
 for (const entry of ['exchange', 'index']) {
   const frontend = entry === 'index';
-  const files = frontend ? [...pins,...source.files] : candidate ? pins : [...pins, 'worker-214.js', 'worker-217.js', 'slic3r.wasm'];
+  const targets = frontend ? {current: engines.current} : engines;
+  const files = new Set(['profile.3mf', ...Object.values(targets).flatMap(e => [e.worker, e.binary])]);
+  if (frontend) for (const name of source.files) files.add(name);
   const header = [
-    'const release = ' + JSON.stringify(release) + ';',
-    'const previousRelease = ' + JSON.stringify(candidate ? null : legacy) + ';',
-    'const standardRelease = ' + JSON.stringify(candidate ? null : standardRelease) + ';',
-    'const pins = ' + JSON.stringify(Object.fromEntries(files.map(f => [f, integrity(f)]))) + ';',
+    'const engines = ' + JSON.stringify(targets) + ';',
+    'const pins = ' + JSON.stringify(Object.fromEntries(Array.from(files, f => [f, integrity(f)]))) + ';',
     frontend ? raw['version.js'] + 'const source = ' + JSON.stringify(source) + ';' : '',
     text('boot.js'), text(entry + '.js')
   ].join('\n');

@@ -3,7 +3,7 @@
 // this service worker. Source downloads stay separate and on demand.
 const prefix = 'u1-plate-v1-';
 const cacheName = prefix + revision;
-const binary = path => path === 'slic3r.wasm' || path === 'slic3r-u1.wasm';
+const binary = path => path.endsWith('.wasm');
 const binaryCache = 'u1-wasm-v1';
 async function resource(path) {
   const res = await fetch(path, {

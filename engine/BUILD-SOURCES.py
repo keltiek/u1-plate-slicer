@@ -113,7 +113,7 @@ def upstream(dest):
         # Omit desktop-only UI, example models, Windows binaries and telemetry.
         export(base / 'orca', LOCK['snapmaker'], root / 'orca', [
             'CMakeLists.txt', 'LICENSE.txt', 'version.inc', 'cmake', 'deps', 'deps_src',
-            'src/CMakeLists.txt', 'src/dev-utils', 'src/Snapmaker_Orca.cpp', 'src/Snapmaker_Orca.hpp',
+            'src/CMakeLists.txt', 'src/dev-utils', 'src/slicer_perf_test', 'src/Snapmaker_Orca.cpp', 'src/Snapmaker_Orca.hpp',
             'src/libslic3r', 'src/common_func', 'src/app_common', 'src/slic3r/*.hpp', 'src/slic3r/*.h',
             'src/slic3r/*.in', ':!deps/WebView2', ':!deps/mesa', ':!deps/GMP/gmp', ':!deps/MPFR/mpfr'])
         revision = check_output(['git', '-C', base / 'orca', 'rev-parse',
@@ -149,7 +149,7 @@ def runtime(dest):
 
 def verify_native(dest):
     rows = (dest / 'SHA256SUMS').read_text().splitlines()
-    expected = {'sources.tar.xz', 'emscripten.tar.xz'} | {
+    expected = {'sources.tar.xz', 'sources-242.tar.xz', 'emscripten.tar.xz'} | {
         'downloads/' + n + '/' + (n + '.tar.xz' if n in ('CGAL', 'OpenEXR', 'Boost') else f)
         for n, f, _, _ in archives()}
     found = set()
@@ -160,7 +160,20 @@ def verify_native(dest):
         require(not file.is_symlink() and sha(file) == digest, 'Corrupt archived input ' + name)
         found.add(name)
     require(found == expected, 'Missing archived source')
+    require(sha(dest / 'sources-242.tar.xz') == LOCK['previousSources'], 'Wrong 2.4.2 source archive')
     return sorted(found) + ['SHA256SUMS']
+
+
+def compatibility(dest):
+    # Reuse the exact input from the preceding source release. Do not fetch
+    # or reconstruct this from an unrelated checkout during a release build.
+    candidates = [CACHE / 'sources-242.tar.xz']
+    candidates.extend((CACHE / 'source-archives').glob('*/sources.tar.xz'))
+    for src in candidates:
+        if src.is_file() and not src.is_symlink() and sha(src) == LOCK['previousSources']:
+            shutil.copyfile(src, dest / 'sources-242.tar.xz')
+            return
+    raise ValueError('Provide the 2.4.2 native source archive as described in engine/README.md')
 
 
 def prepare():
@@ -176,6 +189,7 @@ def prepare():
         with TemporaryDirectory(dir=dest.parent) as tmp:
             root = Path(tmp) / 'native'
             root.mkdir()
+            compatibility(root)
             with ThreadPoolExecutor(max_workers=3) as pool:
                 tasks = [pool.submit(f, root) for f in (upstream, runtime)]
                 tasks.extend(pool.submit(library, record, root) for record in archives())
@@ -195,17 +209,20 @@ def source_zip():
     files = ['engine/AGPL-3.0.txt', 'engine/NOTICE', 'engine/engine-notices.txt',
              'engine/lock.json', 'engine/BUILD-SOURCES.py', 'engine/package-source.mjs',
              'engine/package.mjs', 'engine/rebuild-standalone.sh', 'engine/build.sh',
-             'engine/orcaxr.patch', 'engine/snapmaker-wasm.patch', 'engine/BUILD-STANDALONE.md',
+             'engine/orcaxr.patch', 'engine/snapmaker-wasm.patch', 'engine/snapmaker-242.patch',
+             'engine/BUILD-STANDALONE.md',
              'engine/u1-project.patch', 'engine/u1-headless.patch']
     pages = {'EXCHANGE.md', 'exchange.html', 'exchange.js', 'index.html', 'index.js',
-             'style.css', 'icon.svg', 'icon128.png', 'worker.js', 'worker-214.js', 'worker-217.js', 'version.js',
+             'style.css', 'icon.svg', 'icon128.png', 'worker.js', 'worker-214.js', 'worker-217.js', 'worker-218.js',
+             'version.js', 'version-242.js',
              'profile.3mf', 'sw.js', 'boot.js', '_headers', '_redirects'}
     require({x.name for x in (HERE / 'standalone').iterdir()} == pages,
             'Check the standalone app source allowlist after adding or removing files')
     files.extend('engine/standalone/' + f for f in pages)
     require(sha(HERE / 'standalone/profile.3mf') == LOCK['profile'], 'Unexpected reference preset')
     require(set(LOCK['artifacts']) == {'slic3r.mjs', 'slic3r.wasm'}, 'Check the engine artifacts')
-    for directory, key in [('artifacts', 'artifacts'), ('artifacts-217', 'compatibility')]:
+    for directory, key in [('artifacts', 'artifacts'), ('artifacts-217', 'compatibility'),
+                           ('artifacts-218', 'u1Compatibility')]:
         require(set(LOCK[key]) == {'slic3r.mjs', 'slic3r.wasm'}, 'Check the engine artifacts')
         for f, digest in LOCK[key].items():
             require(sha(HERE / directory / f) == digest, 'Unexpected binary ' + f)

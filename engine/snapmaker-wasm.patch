@@ -1,8 +1,8 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 89b5c53..541690c 100644
+index 9640c9a..9856d09 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -593,8 +593,19 @@ find_package(TBB REQUIRED)
+@@ -594,8 +594,19 @@ find_package(TBB REQUIRED)
  # The Intel TBB library will use the std::exception_ptr feature of C++11.
  # add_definitions(-DTBB_USE_CAPTURED_EXCEPTION=0)
  
@@ -23,7 +23,7 @@ index 89b5c53..541690c 100644
  if (SLIC3R_SENTRY)
      find_package(Sentry QUIET)
      if (NOT Sentry_FOUND)
-@@ -607,6 +618,7 @@ find_package(Freetype REQUIRED)
+@@ -608,6 +619,7 @@ find_package(Freetype REQUIRED)
  
  # Configure OCCT in top-level scope so the imported targets are visible to both
  # sibling src/ and tests/ directories.
@@ -31,7 +31,7 @@ index 89b5c53..541690c 100644
  set(OpenCASCADE_DIR "${CMAKE_PREFIX_PATH}/lib/cmake/occt")
  find_package(OpenCASCADE REQUIRED)
  
-@@ -648,6 +660,7 @@ target_link_libraries(libcurl INTERFACE CURL::libcurl)
+@@ -649,6 +661,7 @@ target_link_libraries(libcurl INTERFACE CURL::libcurl)
  
  find_package(ZLIB REQUIRED)
  target_link_libraries(libcurl INTERFACE ZLIB::ZLIB)
@@ -39,7 +39,7 @@ index 89b5c53..541690c 100644
  
  if (SLIC3R_SENTRY)
      add_library(sentry INTERFACE)
-@@ -678,7 +691,9 @@ if (SLIC3R_SENTRY)
+@@ -679,7 +692,9 @@ if (SLIC3R_SENTRY)
  endif()
  
  # Fixing curl's cmake config script bugs
@@ -50,7 +50,7 @@ index 89b5c53..541690c 100644
      # Required by libcurl
      #find_package(ZLIB REQUIRED)
      #target_link_libraries(libcurl INTERFACE ZLIB::ZLIB)
-@@ -688,7 +703,7 @@ else()
+@@ -689,7 +704,7 @@ else()
      target_link_libraries(libcurl INTERFACE crypt32)
  endif()
  
@@ -59,7 +59,7 @@ index 89b5c53..541690c 100644
      if (NOT APPLE)
          # libcurl is always linked dynamically to the system libcurl on OSX.
          # On other systems, libcurl is linked statically if SLIC3R_STATIC is set.
-@@ -732,6 +747,7 @@ endif ()
+@@ -733,6 +748,7 @@ endif ()
  
  find_package(PNG REQUIRED)
  
@@ -67,7 +67,7 @@ index 89b5c53..541690c 100644
  set(OpenGL_GL_PREFERENCE "LEGACY")
  if (APPLE)
      # AGL was removed from the macOS 26 SDK. CMake 3.28 FindOpenGL still treats AGL as GLU.
-@@ -750,6 +766,7 @@ endif()
+@@ -751,6 +767,7 @@ endif()
  find_package(GLEW REQUIRED)
  
  find_package(glfw3 REQUIRED)
@@ -76,7 +76,7 @@ index 89b5c53..541690c 100644
  # Find the Cereal serialization library
  find_package(cereal REQUIRED)
 diff --git a/deps/Boost/Boost.cmake b/deps/Boost/Boost.cmake
-index d0086f2..4aef4eb 100644
+index 44bb4f0..31535d0 100644
 --- a/deps/Boost/Boost.cmake
 +++ b/deps/Boost/Boost.cmake
 @@ -10,12 +10,37 @@ if (APPLE AND CMAKE_OSX_ARCHITECTURES)
@@ -117,9 +117,9 @@ index d0086f2..4aef4eb 100644
 +        ${_orcaxr_boost_extra_args}
          -DBOOST_LOCALE_ENABLE_ICU:BOOL=OFF # do not link to libicu, breaks compatibility between distros
          -DBUILD_TESTING:BOOL=OFF
-         "${_context_abi_line}"
+ 		-DBOOST_IOSTREAMS_ENABLE_ZSTD:BOOL=OFF
 diff --git a/deps/CMakeLists.txt b/deps/CMakeLists.txt
-index c37eb28..a42993f 100644
+index 52ccd45..bbc7cb4 100644
 --- a/deps/CMakeLists.txt
 +++ b/deps/CMakeLists.txt
 @@ -41,7 +41,7 @@ project(Snapmaker_Orca-deps)
@@ -206,7 +206,7 @@ index 9808cc5..25a3e50 100644
          INSTALL_COMMAND   make install
      )
 diff --git a/deps/JPEG/JPEG.cmake b/deps/JPEG/JPEG.cmake
-index 5eca464..f37d898 100644
+index 5eca464..e246e82 100644
 --- a/deps/JPEG/JPEG.cmake
 +++ b/deps/JPEG/JPEG.cmake
 @@ -11,6 +11,13 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
@@ -223,22 +223,24 @@ index 5eca464..f37d898 100644
  Snapmaker_Orca_add_cmake_project(JPEG
      URL https://github.com/libjpeg-turbo/libjpeg-turbo/archive/refs/tags/3.0.1.zip
      URL_HASH SHA256=d6d99e693366bc03897677650e8b2dfa76b5d6c54e2c9e70c03f0af821b0a52f
-@@ -18,5 +25,6 @@ Snapmaker_Orca_add_cmake_project(JPEG
+@@ -18,5 +25,7 @@ Snapmaker_Orca_add_cmake_project(JPEG
      CMAKE_ARGS
++        -DBUILD:STRING=20261230
          -DENABLE_SHARED=OFF
          -DENABLE_STATIC=ON
 +        ${_orcaxr_jpeg_simd}
          ${jpeg_flag}
  )
 diff --git a/deps/MPFR/MPFR.cmake b/deps/MPFR/MPFR.cmake
-index 0a65a23..104a134 100644
+index 0212828..dc49e11 100644
 --- a/deps/MPFR/MPFR.cmake
 +++ b/deps/MPFR/MPFR.cmake
-@@ -64,9 +64,9 @@ else ()
+@@ -29,10 +29,9 @@ else ()
          URL_HASH SHA256=9ad62c7dc910303cd384ff8f1f4767a655124980bb6d8650fe62c815a231bb7b
          DOWNLOAD_DIR ${DEP_DOWNLOAD_DIR}/MPFR
          BUILD_IN_SOURCE ON
--        CONFIGURE_COMMAND bash -c "autoreconf -f -i && env \"CFLAGS=${_mpfr_ccflags}\" \"CXXFLAGS=${_mpfr_ccflags}\" ./configure ${_cross_compile_arg} --prefix=${DESTDIR} --enable-shared=no --enable-static=yes --with-gmp=${DESTDIR} ${_mpfr_build_tgt}"
+-        CONFIGURE_COMMAND autoreconf -f -i &&
+-                          env "CFLAGS=${_gmp_ccflags}" "CXXFLAGS=${_gmp_ccflags}" ./configure ${_cross_compile_arg} --prefix=${DESTDIR} --enable-shared=no --enable-static=yes --with-gmp=${DESTDIR} ${_gmp_build_tgt}
 -        BUILD_COMMAND make -j${NPROC}
 -        INSTALL_COMMAND make install
 +        CONFIGURE_COMMAND env "CC=${CMAKE_C_COMPILER}" "CXX=${CMAKE_CXX_COMPILER}" "CFLAGS=${_gmp_ccflags}" "CXXFLAGS=${_gmp_ccflags}" ./configure --prefix=${DESTDIR} --enable-shared=no --enable-static=yes --with-gmp=${DESTDIR} --host=none --build=x86_64-pc-linux-gnu
@@ -248,22 +250,19 @@ index 0a65a23..104a134 100644
      )
  endif ()
 diff --git a/deps/OpenVDB/OpenVDB.cmake b/deps/OpenVDB/OpenVDB.cmake
-index dfd187a..40e5872 100644
+index 88b04db..3fed3c5 100644
 --- a/deps/OpenVDB/OpenVDB.cmake
 +++ b/deps/OpenVDB/OpenVDB.cmake
-@@ -1,3 +1,11 @@
-+# OrcaXR WASM: vdb_print links shmdt/SysV shared memory — not available
-+# under Emscripten; the library itself builds fine.
+@@ -14,12 +14,16 @@ if (IN_GIT_REPO)
+ endif ()
+ 
+ option(DEP_OPENVDB_BUILD_VDB_PRINT "Build OpenVDB vdb_print command-line tool" ON)
++# Emscripten does not supply the SysV shared memory used by vdb_print.
 +if (EMSCRIPTEN)
-+    set(_orcaxr_vdb_print "-DOPENVDB_BUILD_VDB_PRINT=OFF")
-+else ()
-+    set(_orcaxr_vdb_print "-DOPENVDB_BUILD_VDB_PRINT=ON")
++    set(DEP_OPENVDB_BUILD_VDB_PRINT OFF)
 +endif ()
-+
- if(BUILD_SHARED_LIBS)
-     set(_build_shared ON)
-     set(_build_static OFF)
-@@ -17,7 +25,7 @@ Snapmaker_Orca_add_cmake_project(OpenVDB
+ 
+ Snapmaker_Orca_add_cmake_project(OpenVDB
      #  support vs2022, update to 8.2
      URL https://github.com/tamasmeszaros/openvdb/archive/a68fd58d0e2b85f01adeb8b13d7555183ab10aa5.zip 
      URL_HASH SHA256=f353e7b99bd0cbfc27ac9082de51acf32a8bc0b3e21ff9661ecca6f205ec1d81
@@ -272,12 +271,10 @@ index dfd187a..40e5872 100644
      DEPENDS dep_TBB dep_Blosc dep_OpenEXR dep_Boost
      CMAKE_ARGS
          -DCMAKE_POSITION_INDEPENDENT_CODE=ON 
-@@ -27,7 +35,16 @@ Snapmaker_Orca_add_cmake_project(OpenVDB
-         -DOPENVDB_CORE_STATIC=${_build_static}
+@@ -30,6 +34,15 @@ Snapmaker_Orca_add_cmake_project(OpenVDB
          -DOPENVDB_ENABLE_RPATH:BOOL=OFF
          -DTBB_STATIC=${_build_static}
--        -DOPENVDB_BUILD_VDB_PRINT=ON
-+        ${_orcaxr_vdb_print}
+         -DOPENVDB_BUILD_VDB_PRINT=${DEP_OPENVDB_BUILD_VDB_PRINT}
 +        # OrcaXR: OpenVDB 8.2's CMakeLists uses the legacy FindBoost.cmake
 +        # module and searches for Boost_INCLUDE_DIR. Our Boost is 1.84
 +        # installed with its modern CMake config only. Point both the
@@ -388,7 +385,7 @@ index fbe7b71..7a8809c 100644
  
  # Some Linuxes may have very old libpng, so it's best to bundle it instead of relying on the system version.
 diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
-index e6ac402..a8fceb5 100644
+index a8645e9..d6d922f 100644
 --- a/src/CMakeLists.txt
 +++ b/src/CMakeLists.txt
 @@ -10,11 +10,15 @@ add_subdirectory(dev-utils)
@@ -445,10 +442,10 @@ index 2d2cf98..ac29e83 100644
          if (switching_radius > left.toolpath_locations[next_inset_idx])
          {
 diff --git a/src/libslic3r/CMakeLists.txt b/src/libslic3r/CMakeLists.txt
-index 72bf7e3..92576f1 100644
+index d6b6822..a832750 100644
 --- a/src/libslic3r/CMakeLists.txt
 +++ b/src/libslic3r/CMakeLists.txt
-@@ -481,6 +481,18 @@ if (APPLE)
+@@ -482,6 +482,18 @@ if (APPLE)
          )
  endif ()
  
@@ -467,7 +464,7 @@ index 72bf7e3..92576f1 100644
  add_library(libslic3r STATIC ${lisbslic3r_sources} 
      ${OpenVDBUtils_SOURCES})
  source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${lisbslic3r_sources})
-@@ -493,7 +505,11 @@ set(CGAL_DO_NOT_WARN_ABOUT_CMAKE_BUILD_TYPE ON CACHE BOOL "" FORCE)
+@@ -494,7 +506,11 @@ set(CGAL_DO_NOT_WARN_ABOUT_CMAKE_BUILD_TYPE ON CACHE BOOL "" FORCE)
  cmake_policy(PUSH)
  cmake_policy(SET CMP0011 NEW)
  find_package(CGAL REQUIRED)
@@ -480,7 +477,7 @@ index 72bf7e3..92576f1 100644
  cmake_policy(POP)
  
  add_library(libslic3r_cgal STATIC 
-@@ -576,7 +592,6 @@ target_link_libraries(libslic3r
+@@ -577,7 +593,6 @@ target_link_libraries(libslic3r
          libnest2d
          miniz
          nanosvg
@@ -488,7 +485,7 @@ index 72bf7e3..92576f1 100644
      PRIVATE
          ${CMAKE_DL_LIBS}
          ${EXPAT_LIBRARIES}
-@@ -605,7 +620,6 @@ else()
+@@ -606,7 +621,6 @@ else()
      if (NOT ORCA_USE_OCCT_LINK_GROUP OR NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
          target_link_libraries(libslic3r PRIVATE ${FREETYPE_LIBRARIES})
      endif()
@@ -567,15 +564,15 @@ index 85c8f65..78109df 100644
  }; // namespace Slic3r
  
 diff --git a/src/libslic3r/GCode.hpp b/src/libslic3r/GCode.hpp
-index ee613ca..c36cc61 100644
+index 78c4d79..0c5f2d0 100644
 --- a/src/libslic3r/GCode.hpp
 +++ b/src/libslic3r/GCode.hpp
-@@ -191,7 +191,7 @@ struct LayerResult {
+@@ -200,7 +200,7 @@ struct LayerResult {
      // It is used for the pressure equalizer because it needs to buffer one layer back.
      bool        nop_layer_result { false };
  
--    static LayerResult make_nop_layer_result() { return {"", std::numeric_limits<coord_t>::max(), false, false, true}; }
-+    static LayerResult make_nop_layer_result() { return {"", std::numeric_limits<size_t>::max(), false, false, true}; }
+-    static LayerResult make_nop_layer_result() { return {GCodeString(), std::numeric_limits<coord_t>::max(), false, false, true}; }
++    static LayerResult make_nop_layer_result() { return {GCodeString(), std::numeric_limits<size_t>::max(), false, false, true}; }
  };
  
  class GCode {
@@ -624,7 +621,7 @@ index 3387521..2d242e9 100644
  	// This should not happen.
      BOOST_LOG_TRIVIAL(info) << "Platform: Unknown";
 diff --git a/src/libslic3r/PrintConfig.cpp b/src/libslic3r/PrintConfig.cpp
-index 1f9de0b..0e15c0a 100644
+index 32f6da7..3de31d7 100644
 --- a/src/libslic3r/PrintConfig.cpp
 +++ b/src/libslic3r/PrintConfig.cpp
 @@ -514,6 +514,7 @@ PrintConfigDef::PrintConfigDef()

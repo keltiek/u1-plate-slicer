@@ -45,14 +45,13 @@ async function cacheReady() {
 const cached = cacheReady();
 
 let assets;
-function loadEngine(legacy = false, standard = false) {
+function loadEngine(target = engines.current) {
   if (!self.crossOriginIsolated || typeof SharedArrayBuffer === 'undefined')
     throw Error('The slicer needs an isolated browser page. Check browser settings or open U1 Plate Slicer directly.');
   // The worker and all native threads run the same verified static module.
   // Never create worker code from project content or a message.
   return assets ||= cached.then(async () => {
-    const binary = legacy || standard || !pins['slic3r-u1.wasm'] ? 'slic3r.wasm' : 'slic3r-u1.wasm';
-    const [js, wasm] = await Promise.all([verified(legacy ? 'worker-214.js' : standard ? 'worker-217.js' : 'worker.js'), verified(binary)]);
+    const [js, wasm] = await Promise.all([verified(target.worker), verified(target.binary)]);
     return {
       module: URL.createObjectURL(new Blob([js], { type: 'text/javascript' })),
       binary: URL.createObjectURL(new Blob([wasm], { type: 'application/wasm' }))

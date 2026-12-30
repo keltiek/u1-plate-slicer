@@ -41,13 +41,23 @@ The first full compile provisions the pinned Emscripten SDK, CMake 3.31.10 and N
 
 The compile places `slic3r.mjs` and `slic3r.wasm` in `engine/artifacts` and prints their SHA-256 values. Compare with `engine/lock.json`. Local changes or toolchain differences can change the hashes. Review changes and test the rebuilt module before updating the hashes in the lock and notices. Keep the engine version in `standalone/version.js`, the preset and the app aligned. Run `node engine/package.mjs` again to create packages carrying the updated source. The build intentionally rejects unknown artifact hashes.
 
-The old 2.14 and 2.17 clients use a separate engine built from the same upstream sources with the two shared patches. In a separate fresh extraction, run `U1_COMPATIBILITY=1 bash engine/rebuild-standalone.sh` to rebuild `engine/artifacts-217`. Use the same variable for `--prepare-only` if preparing that tree separately. The `compatibility` section of the lock covers these files. Keep both engine directories when packaging the site.
+### Matching earlier clients
+
+Use **a fresh extraction per row**. Keep the same `U1_COMPATIBILITY` value if you run `--prepare-only` before compiling. The default rebuild uses the first row.
+
+| Print Lab clients | Command | Snapmaker Orca | Destination | Lock field |
+| --- | --- | --- | --- | --- |
+| 2.24 and standalone app | `bash engine/rebuild-standalone.sh` | 2.4.3 | `engine/artifacts` | `artifacts` |
+| 2.18 through 2.23 | `U1_COMPATIBILITY=218 bash engine/rebuild-standalone.sh` | 2.4.2 | `engine/artifacts-218` | `u1Compatibility` |
+| 2.14 and standard PLA | `U1_COMPATIBILITY=1 bash engine/rebuild-standalone.sh` | 2.4.2 | `engine/artifacts-217` | `compatibility` |
+
+Both compatibility builds use `native/sources-242.tar.xz`, `snapmaker-242.patch` and `orcaxr.patch`. The 2.18 build also applies the two U1 patches. The JPEG identifiers are fixed at `20261230` for the new engine, `20261227` for 2.18 through 2.23 and `20261215` for the standard engine so the day of compilation does not change the module. Preserve all three engine directories and all four workers when repackaging. Each client verifies the original combination of the engine, version, loader, worker and preset.
 
 ## Contents and provenance
 
 - `engine/standalone/` contains the editable HTML, CSS, JS, icons, offline cache and static hosting rules. `EXCHANGE.md` documents the optional file interface. `profile.3mf` is the editable U1 reference. Like other 3MFs, it is also a ZIP containing XML model parts and JSON printer settings.
 - `native/sources.tar.xz` contains the pinned headless Snapmaker Orca build inputs, the Snapmaker profiles at the revision recorded in `sources/PROFILE-REVISION`, and the OrcaXR bindings and compatibility code. Desktop application resources, other project examples and unrelated platform binaries are omitted.
-- `engine/snapmaker-wasm.patch` and `engine/orcaxr.patch` contain the shared port. `engine/u1-headless.patch` and `engine/u1-project.patch` add the memory, geometry and diagnostic changes for the new engine. `engine/build.sh` is the original Git-based release build recipe. The standalone rebuild script reuses its compiler and linker commands with the local source files.
+- `engine/snapmaker-wasm.patch` and `engine/orcaxr.patch` port the current release. The earlier fork uses `engine/snapmaker-242.patch` with the same OrcaXR port. `engine/u1-headless.patch` and `engine/u1-project.patch` add the memory, geometry and diagnostic changes for the new engine. `engine/build.sh` is the original Git-based release build recipe. The standalone rebuild script reuses its compiler and linker commands with the local source files.
 - `native/downloads/` holds all 16 dependencies used by that recipe. The Boost, CGAL and OpenEXR source archives are recompressed without some unused examples, test data, sample keys, images, meshes and documentation. Section 01 in `engine/engine-notices.txt` identifies the original downloads and their SHA-256 values. `native/SHA256SUMS` records the actual packaged source hashes.
-- `engine/package-source.mjs` and `engine/BUILD-SOURCES.py` regenerate the accompanying source ZIP. An extracted copy reuses the supplied native archives. In a maintainer checkout with no `native/` directory, the generator instead exports the pinned Git trees and verified dependency downloads held by `engine/build.sh`, using bsdtar, GNU tar and xz. It accepts a cache location set through `WARMLAVA_ENGINE_CACHE`.
+- `engine/package-source.mjs` and `engine/BUILD-SOURCES.py` regenerate the accompanying source ZIP. An extracted copy reuses the supplied native archives. In a maintainer checkout with no `native/` directory, the generator instead exports the pinned Git trees and verified dependency downloads held by `engine/build.sh`, using bsdtar, GNU tar and xz. It accepts a cache location set through `WARMLAVA_ENGINE_CACHE`. For a fresh maintainer cache, first copy `native/sources-242.tar.xz` to `$WARMLAVA_ENGINE_CACHE/sources-242.tar.xz`. It must match `previousSources` in `engine/lock.json`.
 - `engine/NOTICE`, `engine/AGPL-3.0.txt` and `engine/engine-notices.txt` give licensing, attribution and change information. The independent program is available under GNU AGPL version 3. Individual third-party notices and terms remain applicable.

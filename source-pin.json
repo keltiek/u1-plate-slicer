@@ -1,7 +1,9 @@
 {
-  "version": "2.4.2",
-  "release": "83c0dea27207840b55de7ab75777a2f6e1f53a1a820788a67017ca0cdb9d674c",
+  "version": "2.4.3",
+  "release": "081726e7e5c647ddeef1247c4a22497c808ed3a313c57c8f348da4ff9ab0da3c",
   "standardRelease": "878fc1c14101ae94924980541f495e950bfeb35ba5070c238022e7453cd5e964",
-  "sha256": "35efddcde505a7de2540305c9e982308f67c26e55f3e1746b2e4a10fcca8f887",
-  "tag": "v2.4.2-u1.35efddcde505"
+  "legacyRelease": "6dcda9e4389fd8b1be469ca79b90f2814a1136ce6956a73f2b17b354dc731184",
+  "previousU1Release": "83c0dea27207840b55de7ab75777a2f6e1f53a1a820788a67017ca0cdb9d674c",
+  "sha256": "1f3891b3414eab4453517582ad09e2bf9370bd21bf485dbcc094d161e935bab4",
+  "tag": "v2.4.3-u1.1f3891b3414e"
 }
